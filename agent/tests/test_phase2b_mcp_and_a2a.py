@@ -1,9 +1,13 @@
 from __future__ import annotations
 
+import asyncio
+from contextlib import asynccontextmanager
+import json
 from types import SimpleNamespace
 import httpx
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+import pytest
 
 from common.a2a_utils import send_a2a_json
 from common.backend_client import BackendApiError, BackendClient
@@ -34,6 +38,111 @@ def _settings(**overrides) -> Settings:
     }
     base.update(overrides)
     return Settings(_env_file=None, **base)
+
+
+async def test_parallel_investigations_reuse_separate_mcp_sessions(monkeypatch):
+    opened = []
+    closed = []
+
+    @asynccontextmanager
+    async def connect(self):
+        assert self.agent_role == "investigator"
+        session = len(opened) + 1
+        opened.append(session)
+        owner = asyncio.current_task()
+
+        async def tool(name, args):
+            assert asyncio.current_task() is owner
+            await asyncio.sleep(0)
+            return SimpleNamespace(content=[SimpleNamespace(text=json.dumps(session))])
+
+        try:
+            yield SimpleNamespace(call_tool=tool)
+        finally:
+            assert asyncio.current_task() is owner
+            closed.append(session)
+
+    monkeypatch.setattr(BackendClient, "_connect_mcp", connect)
+    async with httpx.AsyncClient() as http:
+        backend = BackendClient(_settings(), http, agent_role="investigator")
+
+        async def investigate(code):
+            async with backend.investigation_mcp() as scoped:
+                index = await scoped.call_mcp_tool("searchCorpusIndex", {"incidentCode": code})
+                chunk = await asyncio.wait_for(scoped.call_mcp_tool("pullCorpusChunk", {"incidentCode": code}), 1)
+                with pytest.raises(BackendApiError) as denied:
+                    await scoped.call_mcp_tool("completeIncidentWithPostMortem", {})
+                assert denied.value.status_code == 403
+                return index, chunk
+
+        outcomes = await asyncio.gather(investigate("INC-1"), investigate("INC-2"))
+
+    assert {outcome for outcome in outcomes} == {(1, 1), (2, 2)}
+    assert set(opened) == set(closed) == {1, 2}
+
+
+async def test_investigation_mcp_reopens_after_transport_failure_without_retrying(monkeypatch):
+    opened = []
+    calls = []
+
+    @asynccontextmanager
+    async def connect(self):
+        session = len(opened) + 1
+        opened.append(session)
+
+        async def tool(name, args):
+            calls.append((session, args["chunkId"]))
+            if args["chunkId"] == "missing":
+                return SimpleNamespace(is_error=True, content=[SimpleNamespace(text="missing")])
+            if args["chunkId"] == "disconnect":
+                raise EOFError("connection lost")
+            return SimpleNamespace(content=[])
+
+        yield SimpleNamespace(call_tool=tool)
+
+    monkeypatch.setattr(BackendClient, "_connect_mcp", connect)
+    async with httpx.AsyncClient() as http:
+        backend = BackendClient(_settings(), http, agent_role="investigator")
+        async with backend.investigation_mcp() as scoped:
+            for chunk, status in (("missing", 409), ("disconnect", 502)):
+                with pytest.raises(BackendApiError) as error:
+                    await scoped.pull_corpus_chunk("INC-1", chunk)
+                assert error.value.status_code == status
+            await scoped.pull_corpus_chunk("INC-1", "next")
+
+    assert calls == [(1, "missing"), (1, "disconnect"), (2, "next")]
+
+
+async def test_cancelled_investigation_closes_mcp_session(monkeypatch):
+    entered = asyncio.Event()
+    closed = asyncio.Event()
+
+    @asynccontextmanager
+    async def connect(self):
+        async def tool(name, args):
+            entered.set()
+            await asyncio.Future()
+
+        try:
+            yield SimpleNamespace(call_tool=tool)
+        finally:
+            closed.set()
+
+    monkeypatch.setattr(BackendClient, "_connect_mcp", connect)
+    async with httpx.AsyncClient() as http:
+        backend = BackendClient(_settings(), http, agent_role="investigator")
+
+        async def investigate():
+            async with backend.investigation_mcp() as scoped:
+                await scoped.search_corpus_index("INC-1", "LOG")
+
+        task = asyncio.create_task(investigate())
+        await asyncio.wait_for(entered.wait(), 1)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await asyncio.wait_for(task, 1)
+
+    assert closed.is_set()
 
 
 def _fake_external_transport() -> httpx.MockTransport:

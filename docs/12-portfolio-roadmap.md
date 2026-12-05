@@ -88,6 +88,7 @@ MVP(Phase 1–4)에서 이미 AG-UI · A2A · MCP 연결과 승인 원장 통제
 ---
 
 ### Phase 8 · k6 백엔드·프로토콜 부하 테스트 및 병목 튜닝
+- **실측 기록:** REST·MCP 혼합 읽기와 승인 원장 경합의 전후 수치, AG-UI SSE 동시 구독, AG-UI·A2A·MCP·JDBC 요청별 지연을 보관합니다. [Phase 8 실측 보고서](eval/phase8-k6-load-report.md)
 - **우선순위 / 기간:** 필수 · 1–1.5주 (난이도 중간–높음)
 - **목표:** **k6**로 백엔드(Spring REST/MCP/MySQL)와 실시간 프로토콜(Caddy/AG-UI SSE/A2A)의 한계 성능과 동시성 안전성을 실측하고, 발견된 병목 **1–2건을 튜닝한 뒤 전·후 수치와 그래프**를 비교합니다.
 - **k6 테스트 스위트 (`loadtest/k6/`):**

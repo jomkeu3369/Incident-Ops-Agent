@@ -1,0 +1,231 @@
+{
+    "root_group": {
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {},
+        "checks": {}
+    },
+    "metrics": {
+        "sse_event": {
+            "count": 6041,
+            "rate": 217.69952129414048
+        },
+        "agui_completed_latency": {
+            "count": 121,
+            "p(50)": 3731,
+            "p(95)": 26730,
+            "p(99)": 26735.2,
+            "max": 26737
+        },
+        "data_sent": {
+            "count": 66249,
+            "rate": 2387.415260091957
+        },
+        "agui_snapshot_latency{kind:restore}": {
+            "p(99)": 78.58999999999997,
+            "max": 83,
+            "count": 50,
+            "p(50)": 19.5,
+            "p(95)": 69.1,
+            "thresholds": {
+                "p(99)>=0": false
+            }
+        },
+        "agui_completed_latency{kind:restore}": {
+            "count": 50,
+            "p(50)": 20.5,
+            "p(95)": 82,
+            "p(99)": 88.62999999999997,
+            "max": 95,
+            "thresholds": {
+                "p(99)>=0": false
+            }
+        },
+        "http_reqs": {
+            "rate": 4.36047708601076,
+            "count": 121
+        },
+        "agui_runs_completed": {
+            "count": 121,
+            "rate": 4.36047708601076
+        },
+        "agui_snapshot_latency": {
+            "max": 26731,
+            "count": 121,
+            "p(50)": 3727,
+            "p(95)": 26725,
+            "p(99)": 26729.2
+        },
+        "agui_snapshot_latency{kind:run}": {
+            "count": 71,
+            "p(50)": 22041,
+            "p(95)": 26726,
+            "p(99)": 26730.3,
+            "max": 26731,
+            "thresholds": {
+                "p(99)>=0": false
+            }
+        },
+        "agui_failure_rate": {
+            "passes": 0,
+            "fails": 121,
+            "value": 0
+        },
+        "agui_drop_rate{kind:run}": {
+            "passes": 0,
+            "fails": 71,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "agui_completed_latency{kind:run}": {
+            "count": 71,
+            "p(50)": 22044,
+            "p(95)": 26731.5,
+            "p(99)": 26736.3,
+            "max": 26737,
+            "thresholds": {
+                "p(99)>=0": false
+            }
+        },
+        "sse_opened": {
+            "count": 121,
+            "rate": 4.36047708601076
+        },
+        "iteration_duration": {
+            "max": 26763.544923,
+            "count": 71,
+            "p(50)": 22051.830107,
+            "p(95)": 26762.8954355,
+            "p(99)": 26763.4070545
+        },
+        "agui_runs_completed{kind:restore}": {
+            "count": 50,
+            "rate": 1.8018500355416363,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "agui_drop_rate": {
+            "passes": 0,
+            "fails": 121,
+            "value": 0
+        },
+        "http_req_sending": {
+            "count": 242,
+            "p(50)": 25.23125,
+            "p(95)": 795.219329,
+            "p(99)": 1013.809546,
+            "max": 1035.640645
+        },
+        "vus": {
+            "value": 7,
+            "min": 7,
+            "max": 50
+        },
+        "http_req_duration": {
+            "p(50)": 3730.689786,
+            "p(95)": 26729.525175,
+            "p(99)": 26735.447926,
+            "max": 26736.745857,
+            "count": 121
+        },
+        "iterations": {
+            "count": 71,
+            "rate": 2.5586270504691235
+        },
+        "checks": {
+            "passes": 121,
+            "fails": 0,
+            "value": 1
+        },
+        "agui_ttft{kind:restore}": {
+            "count": 50,
+            "p(50)": 10.5,
+            "p(95)": 47.24999999999996,
+            "p(99)": 57.019999999999996,
+            "max": 58,
+            "thresholds": {
+                "p(99)>=0": false
+            }
+        },
+        "agui_restore_mismatch": {
+            "passes": 0,
+            "fails": 50,
+            "thresholds": {
+                "rate==0": false
+            },
+            "value": 0
+        },
+        "agui_ttft": {
+            "p(95)": 821,
+            "p(99)": 1030.8,
+            "max": 1055,
+            "count": 121,
+            "p(50)": 26
+        },
+        "agui_failure_rate{kind:run}": {
+            "passes": 0,
+            "fails": 71,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "agui_first_worker_progress": {
+            "p(99)": 2037.1,
+            "max": 2042,
+            "count": 71,
+            "p(50)": 1555,
+            "p(95)": 2019.5
+        },
+        "sse_closed": {
+            "rate": 4.36047708601076,
+            "count": 121
+        },
+        "agui_ttft{kind:run}": {
+            "p(50)": 217,
+            "p(95)": 981,
+            "p(99)": 1041,
+            "max": 1055,
+            "count": 71,
+            "thresholds": {
+                "p(99)>=0": false
+            }
+        },
+        "agui_runs_completed{kind:run}": {
+            "count": 71,
+            "rate": 2.5586270504691235,
+            "thresholds": {
+                "count>0": false
+            }
+        },
+        "vus_max": {
+            "value": 50,
+            "min": 50,
+            "max": 50
+        },
+        "agui_drop_rate{kind:restore}": {
+            "passes": 0,
+            "fails": 50,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        },
+        "data_received": {
+            "rate": 36558.85251812629,
+            "count": 1014481
+        },
+        "agui_failure_rate{kind:restore}": {
+            "passes": 0,
+            "fails": 50,
+            "thresholds": {
+                "rate<0.01": false
+            },
+            "value": 0
+        }
+    }
+}

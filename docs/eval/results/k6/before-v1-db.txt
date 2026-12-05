@@ -1,0 +1,24 @@
+UTC 2026-12-05T11:31:21.0271704Z
+["incident-ops-phase8-backend:before"] sha256:1a03e5d489bb826db46fd84bb3559c96e7c413cca8dc3bc7813745b86cb7d2be
+["mysql:8.0"] sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+["incident-ops-phase8-k6:latest"] sha256:cf19c77f69aa2c54ed704579b7c7592012f2d4bd58ef3d1b3386cd696cf89a58
+incidents	chunks	plans
+1000	11726	333
+Read 10 VU: JVM OOM log lines = 10
+Read 50 VU: JVM OOM log lines = 35
+Read thresholds crossed: before-v1-read-100
+Read 100 VU: JVM OOM log lines = 30
+Read thresholds crossed: before-v1-read-200
+Read 200 VU: JVM OOM log lines = 7
+Before contention
+Variable_name	Value
+Innodb_row_lock_time	2185
+Innodb_row_lock_time_max	39
+Innodb_row_lock_waits	102
+After contention
+Variable_name	Value
+Innodb_row_lock_time	40668
+Innodb_row_lock_time_max	72
+Innodb_row_lock_waits	4022
+incidents	resolved	one_approved	one_execution	one_post_mortem
+40	40	40	40	40

@@ -1,0 +1,44 @@
+x-trace-volumes: &trace-volumes
+  - .:/measure:ro
+  - ./work:/capture
+
+services:
+  backend:
+    image: incident-ops-phase8-backend:trace
+    environment:
+      JAVA_TOOL_OPTIONS: -javaagent:/opt/otel-agent.jar
+      OTEL_SERVICE_NAME: spring-backend
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_EXPORTER_OTLP_COMPRESSION: gzip
+      OTEL_PROPAGATORS: tracecontext
+      OTEL_TRACES_SAMPLER: parentbased_traceidratio
+      OTEL_TRACES_SAMPLER_ARG: "0.0"
+      OTEL_METRICS_EXPORTER: none
+      OTEL_LOGS_EXPORTER: none
+    depends_on:
+      otel:
+        condition: service_started
+  supervisor-agent:
+    command: ["uvicorn", "--app-dir", "/measure", "protocol_trace:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      PHASE8_APP: supervisor.main
+    volumes: *trace-volumes
+  log-analyzer-agent:
+    command: ["uvicorn", "--app-dir", "/measure", "protocol_trace:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      PHASE8_APP: log_agent.main
+    volumes: *trace-volumes
+  remediation-agent:
+    command: ["uvicorn", "--app-dir", "/measure", "protocol_trace:app", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      PHASE8_APP: remediation_agent.main
+    volumes: *trace-volumes
+  otel:
+    image: otel/opentelemetry-collector-contrib:0.137.0
+    user: "0:0"
+    cpus: 1
+    mem_limit: 256m
+    volumes:
+      - ./otel-collector.yaml:/etc/otelcol-contrib/config.yaml:ro
+      - ./work:/capture

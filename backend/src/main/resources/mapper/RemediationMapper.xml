@@ -49,6 +49,14 @@
         WHERE approval_id = #{approvalId}
     </select>
 
+    <select id="findCompletionApproval" resultType="com.incidentops.backend.mapper.RemediationMapper$CompletionApproval">
+        SELECT a.approval_id, a.incident_code, a.plan_id, a.action_command, a.decision,
+               p.incident_code AS plan_incident_code
+        FROM remediation_approvals a
+        LEFT JOIN remediation_plans p ON p.plan_id = a.plan_id
+        WHERE a.approval_id = #{approvalId}
+    </select>
+
     <select id="findApprovalsByIncidentCode" resultType="RemediationApproval">
         SELECT <include refid="approvalColumns"/>
         FROM remediation_approvals

@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import asyncio
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
+from copy import copy
 import json
-from typing import Any, Awaitable, Callable, Literal
+from typing import Any, AsyncIterator, Awaitable, Callable, Literal
 import httpx
 from mcp import ClientSession
 from mcp.client.sse import sse_client
+from mcp.types import CallToolResult
 
 from common.config import AGENT_ROLE_HEADER, INTERNAL_TOKEN_HEADER, Settings
 from common.observability import end_span, traced_span
@@ -25,6 +29,47 @@ class BackendApiError(Exception):
         self.message = message
 
 
+class _InvestigationMcp:
+    """한 조사에서 SDK 스트림의 열기·호출·정리를 같은 태스크가 소유한다."""
+
+    def __init__(self, connect: Callable[[], AbstractAsyncContextManager[ClientSession]]) -> None:
+        self._connect = connect
+        self._requests: asyncio.Queue[tuple[str, dict[str, Any], asyncio.Future[CallToolResult]]] = asyncio.Queue()
+        self._task: asyncio.Task[None] | None = None
+
+    async def call(self, name: str, arguments: dict[str, Any]) -> CallToolResult:
+        reply = asyncio.get_running_loop().create_future()
+        self._requests.put_nowait((name, arguments, reply))
+        if self._task is None or self._task.done():
+            self._task = asyncio.create_task(self._serve())
+        return await reply
+
+    async def _serve(self) -> None:
+        while True:
+            name, arguments, reply = await self._requests.get()
+            try:
+                async with self._connect() as session:
+                    while True:
+                        if not reply.cancelled():
+                            result = await session.call_tool(name, arguments)
+                            if not reply.done():
+                                reply.set_result(result)
+                        name, arguments, reply = await self._requests.get()
+            except asyncio.CancelledError:
+                if not reply.done():
+                    reply.set_exception(ConnectionError("MCP session stopped before returning a result"))
+                raise
+            except Exception as exc:
+                # 연결 오류가 난 호출은 다시 실행하지 않는다. 다음 읽기는 새 연결을 연다.
+                if not reply.done():
+                    reply.set_exception(exc)
+
+    async def close(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+            await asyncio.gather(self._task, return_exceptions=True)
+
+
 class BackendClient:
     """X-Internal-Token 인증 및 X-Agent-Role 권한 분리로 Spring MCP(HTTP+SSE)와 도메인 REST API를 호출한다."""
 
@@ -41,6 +86,7 @@ class BackendClient:
         self._http = http_client
         self._mcp_caller = mcp_caller
         self._mcp_resource_reader = mcp_resource_reader
+        self._investigation_mcp: _InvestigationMcp | None = None
         self.agent_role = (agent_role or "supervisor").strip().lower()
 
     def _auth_headers(self) -> dict[str, str]:
@@ -59,6 +105,25 @@ class BackendClient:
         if self.agent_role in READ_ONLY_AGENT_ROLES:
             raise BackendApiError(403, f"읽기 전용 조사 워커({self.agent_role})는 쓰기/완료 작업을 호출할 수 없습니다: {action}")
 
+    @asynccontextmanager
+    async def _connect_mcp(self) -> AsyncIterator[ClientSession]:
+        async with (
+            sse_client(self._settings.spring_mcp_sse_url, headers=self._auth_headers()) as (read, write),
+            ClientSession(read, write) as session,
+        ):
+            await session.initialize()
+            yield session
+
+    @asynccontextmanager
+    async def investigation_mcp(self) -> AsyncIterator[BackendClient]:
+        """공유 클라이언트에서 조사 전용 MCP 수명을 분리한다."""
+        scoped = copy(self)
+        scoped._investigation_mcp = _InvestigationMcp(scoped._connect_mcp)
+        try:
+            yield scoped
+        finally:
+            await scoped._investigation_mcp.close()
+
     async def call_mcp_tool(self, tool_name: str, arguments: dict[str, Any]) -> Any:
         """Spring AI MCP 서버의 도구를 SSE 세션으로 호출하고 JSON 텍스트를 파싱한다."""
         if tool_name not in READ_ONLY_MCP_TOOLS:
@@ -75,14 +140,12 @@ class BackendClient:
                 end_span(span, outputs={"ok": True, "result_type": type(res).__name__})
                 return res
 
-            headers = self._auth_headers()
             try:
-                async with (
-                    sse_client(self._settings.spring_mcp_sse_url, headers=headers) as (read, write),
-                    ClientSession(read, write) as session,
-                ):
-                    await session.initialize()
-                    result = await session.call_tool(tool_name, clean_args)
+                if self._investigation_mcp is not None:
+                    result = await self._investigation_mcp.call(tool_name, clean_args)
+                else:
+                    async with self._connect_mcp() as session:
+                        result = await session.call_tool(tool_name, clean_args)
             except BackendApiError as exc:
                 end_span(span, error=f"HTTP {exc.status_code}: {exc.message}")
                 raise

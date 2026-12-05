@@ -1,0 +1,18 @@
+UTC 2026-12-05T11:40:39.6904452Z
+["incident-ops-phase8-backend:after"] sha256:903a205d543399af179f23adb759ccd903289ebf0e9ea29c2be4c00731cd2ce7
+["mysql:8.0"] sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+["incident-ops-phase8-k6:latest"] sha256:cf19c77f69aa2c54ed704579b7c7592012f2d4bd58ef3d1b3386cd696cf89a58
+incidents	chunks	plans
+1000	11726	333
+Before contention
+Variable_name	Value
+Innodb_row_lock_time	80764
+Innodb_row_lock_time_max	72
+Innodb_row_lock_waits	8122
+After contention
+Variable_name	Value
+Innodb_row_lock_time	115538
+Innodb_row_lock_time_max	72
+Innodb_row_lock_waits	12042
+incidents	resolved	one_approved	one_execution	one_post_mortem
+40	40	40	40	40

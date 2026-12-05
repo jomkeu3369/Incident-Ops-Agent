@@ -1,0 +1,55 @@
+name: incident-ops-phase8
+
+services:
+  mysql:
+    image: mysql:8.0
+    cpus: 4
+    mem_limit: 2g
+    environment:
+      MYSQL_DATABASE: incident_ops
+      MYSQL_USER: phase8
+      MYSQL_PASSWORD: phase8-mysql-local
+      MYSQL_ROOT_PASSWORD: phase8-root-local
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_unicode_ci"]
+    healthcheck:
+      test: ["CMD-SHELL", "mysql --protocol=TCP -h127.0.0.1 -u$$MYSQL_USER -p$$MYSQL_PASSWORD $$MYSQL_DATABASE -e 'SELECT 1'"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    volumes:
+      - mysql_data:/var/lib/mysql
+  backend:
+    image: incident-ops-phase8-backend:${PHASE8_VARIANT:-before}
+    cpus: 4
+    mem_limit: 2g
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/incident_ops?useSSL=false&allowPublicKeyRetrieval=true&connectionTimeZone=UTC&characterEncoding=UTF-8
+      SPRING_DATASOURCE_USERNAME: phase8
+      SPRING_DATASOURCE_PASSWORD: phase8-mysql-local
+      INTERNAL_SERVICE_TOKEN: phase8-write-local
+      INTERNAL_INVESTIGATOR_TOKEN: phase8-read-local
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/actuator/health"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  k6:
+    image: incident-ops-phase8-k6
+    build: .
+    profiles: [load]
+    cpus: 4
+    mem_limit: 2g
+    environment:
+      PHASE8_BASE_URL: http://backend:8080
+      PHASE8_WRITE_TOKEN: phase8-write-local
+      PHASE8_READ_TOKEN: phase8-read-local
+    volumes:
+      - .:/scripts:ro
+      - ./work:/work
+      - ../../docs/eval/results/k6:/results
+
+volumes:
+  mysql_data:

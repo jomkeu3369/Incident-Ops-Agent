@@ -1,0 +1,14 @@
+   1:        294096      294408104  [B (java.base@21.0.13.1)
+   2:         17753      138217408  [C (java.base@21.0.13.1)
+  24:          4200         705600  org.apache.tomcat.util.net.NioEndpoint$NioSocketWrapper
+  30:          8358         534912  org.springframework.web.context.request.async.StandardServletAsyncWebRequest
+  57:          4179         267456  io.modelcontextprotocol.spec.McpServerSession
+  59:          8358         267456  org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleHttpServletResponse
+  86:          4179         167160  org.springframework.web.servlet.function.SseServerResponse$DefaultSseBuilder
+ 137:          4179         100296  io.modelcontextprotocol.server.transport.WebMvcSseServerTransportProvider$WebMvcMcpSessionTransport
+ 143:          4179         100296  org.springframework.web.context.request.async.StandardServletAsyncWebRequest$LifecycleServletOutputStream
+ 419:           103           2472  [[C (java.base@21.0.13.1)
+ 535:             1           1416  [[B (java.base@21.0.13.1)
+ 823:             1            432  [[[C (java.base@21.0.13.1)
+1615:             4             96  org.springframework.web.context.request.async.StandardServletAsyncWebRequest$State
+2719:             1             32  [Lorg.springframework.web.context.request.async.StandardServletAsyncWebRequest$State;

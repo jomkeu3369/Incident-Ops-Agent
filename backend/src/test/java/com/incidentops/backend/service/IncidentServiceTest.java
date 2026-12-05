@@ -24,6 +24,7 @@ import com.incidentops.backend.mapper.CorpusMapper;
 import com.incidentops.backend.mapper.IncidentMapper;
 import com.incidentops.backend.mapper.PostMortemMapper;
 import com.incidentops.backend.mapper.RemediationMapper;
+import com.incidentops.backend.mapper.RemediationMapper.CompletionApproval;
 import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
@@ -116,10 +117,23 @@ class IncidentServiceTest {
     @Test
     void completionChecksOwnershipBeforeLoadingTheExistingExecution() {
         lockIncident("OPEN");
-        when(remediation.findApprovalById(APPROVAL)).thenReturn(approval(OTHER_INCIDENT, "APPROVED"));
+        when(remediation.findCompletionApproval(APPROVAL)).thenReturn(
+                new CompletionApproval(APPROVAL, OTHER_INCIDENT, PLAN, ACTION, "APPROVED", OTHER_INCIDENT));
 
         assertThatThrownBy(() -> service.completeIncidentWithPostMortem(INCIDENT, completion("SUCCESS", "확인 완료")))
                 .isInstanceOf(ConflictException.class);
+        verify(remediation, never()).findExecutionByApprovalId(APPROVAL);
+    }
+
+    @Test
+    void completionRejectsAPlanOwnedByAnotherIncident() {
+        lockIncident("OPEN");
+        when(remediation.findCompletionApproval(APPROVAL)).thenReturn(
+                new CompletionApproval(APPROVAL, INCIDENT, PLAN, ACTION, "APPROVED", OTHER_INCIDENT));
+
+        assertThatThrownBy(() -> service.completeIncidentWithPostMortem(INCIDENT, completion("SUCCESS", "verified")))
+                .isInstanceOf(ConflictException.class)
+                .hasMessageContaining("복구 계획");
         verify(remediation, never()).findExecutionByApprovalId(APPROVAL);
     }
 
@@ -152,6 +166,21 @@ class IncidentServiceTest {
         when(remediation.findExecutionByApprovalId(APPROVAL)).thenReturn(execution);
 
         var response = service.completeIncidentWithPostMortem(INCIDENT, completion("SUCCESS", "오류율 정상"));
+
+        assertThat(response.idempotentReplay()).isTrue();
+        assertThat(response.execution()).isSameAs(execution);
+        verify(remediation, never()).insertExecution(any());
+    }
+
+    @Test
+    void legacyApprovalWithoutAPlanCanReplayARecordedResult() {
+        lockIncident("RESOLVED");
+        when(remediation.findCompletionApproval(APPROVAL)).thenReturn(
+                new CompletionApproval(APPROVAL, INCIDENT, null, ACTION, "APPROVED", null));
+        RemediationExecution execution = recordedExecution("SUCCESS");
+        when(remediation.findExecutionByApprovalId(APPROVAL)).thenReturn(execution);
+
+        var response = service.completeIncidentWithPostMortem(INCIDENT, completion("SUCCESS", "verified"));
 
         assertThat(response.idempotentReplay()).isTrue();
         assertThat(response.execution()).isSameAs(execution);
@@ -207,8 +236,8 @@ class IncidentServiceTest {
 
     private void stubApprovedIncident(String status) {
         lockIncident(status);
-        when(remediation.findApprovalById(APPROVAL)).thenReturn(approval(INCIDENT, "APPROVED"));
-        when(remediation.findPlanById(PLAN)).thenReturn(plan());
+        when(remediation.findCompletionApproval(APPROVAL)).thenReturn(
+                new CompletionApproval(APPROVAL, INCIDENT, PLAN, ACTION, "APPROVED", INCIDENT));
     }
 
     private void lockIncident(String status) {

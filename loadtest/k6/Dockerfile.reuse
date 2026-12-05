@@ -1,0 +1,2 @@
+FROM incident-ops-phase8-agent
+COPY src ./src
