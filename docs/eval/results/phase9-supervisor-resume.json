@@ -1,0 +1,76 @@
+{
+  "verifiedAt": "2026-12-06T00:04:38+09:00",
+  "path": "Caddy /api/ag-ui + Next.js browser + Supervisor Redis checkpoint + Spring ledger",
+  "interruption": "SIGKILL after log investigation completed with remediation worker paused",
+  "before": {
+    "incident": "INC-LV-05235830-003",
+    "browserWorkflowStatus": "IDLE",
+    "resumeStepEvents": [
+      "STEP_FINISHED:execute",
+      "STEP_STARTED:evaluate",
+      "STEP_FINISHED:evaluate",
+      "STEP_STARTED:respond",
+      "STEP_FINISHED:respond"
+    ],
+    "serverSentRunFinished": true,
+    "resumeTruncatedBeforeDelivery": false,
+    "automaticRestoreRequests": 0,
+    "manualRestoreButtonVisible": true,
+    "browserApprovalId": null,
+    "ledgerStatus": "WAITING_APPROVAL",
+    "ledgerApprovalId": "APR-INC-LV-05235830-003-1C00B5B4",
+    "plans": 1,
+    "approvals": 1,
+    "completedInvestigationCalls": 1,
+    "executions": 0,
+    "postMortems": 0
+  },
+  "after": {
+    "incident": "INC-LV-06000322-003",
+    "browserWorkflowStatus": "AWAITING_APPROVAL",
+    "resumeStepEvents": [
+      "STEP_STARTED:execute",
+      "STEP_FINISHED:execute",
+      "STEP_STARTED:evaluate",
+      "STEP_FINISHED:evaluate",
+      "STEP_STARTED:respond",
+      "STEP_FINISHED:respond"
+    ],
+    "serverSentRunFinished": true,
+    "resumeTruncatedBeforeDelivery": false,
+    "automaticRestoreRequests": 0,
+    "manualRestoreButtonVisible": false,
+    "browserApprovalId": "APR-INC-LV-06000322-003-BCC1B601",
+    "ledgerStatus": "WAITING_APPROVAL",
+    "ledgerApprovalId": "APR-INC-LV-06000322-003-BCC1B601",
+    "plans": 1,
+    "approvals": 1,
+    "completedInvestigationCalls": 1,
+    "executions": 0,
+    "postMortems": 0
+  },
+  "cut": {
+    "incident": "INC-LV-06000346-003",
+    "browserWorkflowStatus": "AWAITING_APPROVAL",
+    "resumeStepEvents": [
+      "STEP_STARTED:execute",
+      "STEP_FINISHED:execute",
+      "STEP_STARTED:evaluate",
+      "STEP_FINISHED:evaluate",
+      "STEP_STARTED:respond",
+      "STEP_FINISHED:respond"
+    ],
+    "serverSentRunFinished": true,
+    "resumeTruncatedBeforeDelivery": true,
+    "automaticRestoreRequests": 1,
+    "manualRestoreButtonVisible": false,
+    "browserApprovalId": "APR-INC-LV-06000346-003-81832107",
+    "ledgerStatus": "WAITING_APPROVAL",
+    "ledgerApprovalId": "APR-INC-LV-06000346-003-81832107",
+    "plans": 1,
+    "approvals": 1,
+    "completedInvestigationCalls": 1,
+    "executions": 0,
+    "postMortems": 0
+  }
+}

@@ -98,7 +98,7 @@ class Stack:
             response.raise_for_status()
             return response.json()
 
-    async def new_incident(self) -> str:
+    async def new_incident(self, *, with_causal_log: bool = True) -> str:
         """시드 장애의 로그를 복제한 새 장애를 만들어 실행마다 원장을 분리한다.
 
         데모 시드 로그만으로는 규칙 기반 판정기가 보류하므로, 검증 장애에는 배포 인과를 명시한 로그 1건을,
@@ -111,12 +111,15 @@ class Stack:
         async with http_client(timeout=15) as client:
             (await client.post(f"{SPRING}/api/incidents", json=body, headers=self.headers())).raise_for_status()
         suffix = f"{STAMP[-6:]}{self._incident_no:03d}"
+        causal_log = (
+            "INSERT INTO corpus_chunks (chunk_id, corpus_type, incident_code, service_name, title, keywords, content, sequence_order) VALUES "
+            f"('LOG-LV-{suffix}', 'LOG', '{code}', 'payment-service', '{VERIFY_LOG_TITLE}', 'HikariPool,Connection,timeout,502,deploy,배포', '{VERIFY_LOG}', 7);"
+        ) if with_causal_log else ""
         sql = (
             "INSERT INTO corpus_chunks (chunk_id, corpus_type, incident_code, service_name, title, keywords, content, sequence_order) "
             f"SELECT CONCAT(chunk_id, '-{suffix}'), corpus_type, '{code}', service_name, title, keywords, content, sequence_order "
             f"FROM corpus_chunks WHERE incident_code = '{SEED_INCIDENT}';"
-            "INSERT INTO corpus_chunks (chunk_id, corpus_type, incident_code, service_name, title, keywords, content, sequence_order) VALUES "
-            f"('LOG-LV-{suffix}', 'LOG', '{code}', 'payment-service', '{VERIFY_LOG_TITLE}', 'HikariPool,Connection,timeout,502,deploy,배포', '{VERIFY_LOG}', 7);"
+            f"{causal_log}"
             "INSERT IGNORE INTO corpus_chunks (chunk_id, corpus_type, incident_code, service_name, title, keywords, content, sequence_order) VALUES "
             f"('RUNBOOK-LV-01', 'RUNBOOK', NULL, 'payment-service', '{VERIFY_RUNBOOK_TITLE}', 'HikariPool,leak,rollback,502,배포,롤백', '{VERIFY_RUNBOOK}', 1);"
         )
@@ -613,8 +616,20 @@ async def main() -> int:
     parser.add_argument("--repeats", type=int, default=10)
     parser.add_argument("--a2a-samples", type=int, default=20)
     parser.add_argument("--sections", default="mcp,a2a,agui")
+    parser.add_argument("--demo-fixtures", action="store_true", help="Create three isolated demo incidents and write their codes to --output.")
     args = parser.parse_args()
     stack = Stack(args.env_file.resolve())
+    if args.demo_fixtures:
+        await stack.wait_ready(f"{GATEWAY}/api/ag-ui/status")
+        fixtures = {
+            "approve": await stack.new_incident(),
+            "block": await stack.new_incident(with_causal_log=False),
+            "resume": await stack.new_incident(),
+        }
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(fixtures, indent=2) + "\n", encoding="utf-8")
+        print(f"written {args.output}")
+        return 0
     report: dict[str, Any] = {"schemaVersion": "phase7-live-stack-v1", "metadata": metadata()}
     runners = {"mcp": lambda: run_mcp(stack), "a2a": lambda: run_a2a(stack, args.a2a_samples), "agui": lambda: run_agui(stack, args.repeats)}
     failed = False

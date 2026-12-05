@@ -1,5 +1,5 @@
 import { HttpAgent, type AgentSubscriber, type Message } from "@ag-ui/client";
-import { eventSequence, type A2aProgress, type ChatMessageRecord, type ForwardedProps, type ReplanRecord } from "./ag-ui-contract";
+import { eventSequence, normalizeSnapshot, type A2aProgress, type ChatMessageRecord, type ForwardedProps, type ReplanRecord } from "./ag-ui-contract";
 import type { WorkspaceAction } from "./workspace-state";
 
 export type AgUiMode = "live" | "mock";
@@ -100,6 +100,7 @@ export async function runAgUiRequest({
 
   let httpStatus: number | undefined;
   let httpErrorDetail: string | null = null;
+  let receivedRunFinished = false;
   let receivedRunError = false;
 
   const instrumentedFetch: typeof fetch = async (input, init) => {
@@ -141,6 +142,7 @@ export async function runAgUiRequest({
     },
     onRunFinishedEvent() {
       if (isStale()) return;
+      receivedRunFinished = true;
       dispatch({ type: "RUN_FINISHED" });
     },
     onRunErrorEvent({ event }) {
@@ -258,6 +260,7 @@ export async function runAgUiRequest({
         needsResync: forwardedProps.restore !== true,
       };
     }
+    if (!receivedRunFinished) throw new Error("AG-UI stream ended before RUN_FINISHED");
     return { ok: true };
   } catch {
     if (isStale()) {
@@ -290,6 +293,29 @@ export async function runAgUiRequest({
     } else if (httpStatus && httpStatus >= 500) {
       message = "에이전트 서버에서 일시 오류가 발생했습니다. 잠시 후 다시 조회해 주세요.";
       needsResync = true;
+    }
+
+    if (forwardedProps.resume && (httpStatus === undefined || httpStatus >= 500)) {
+      let recoveredSnapshot = false;
+      const { incidentCode, lastEventSeq } = forwardedProps;
+      dispatch({ type: "RESTORE_STARTED" });
+      const restored = await runAgUiRequest({
+        url,
+        threadId,
+        runId: `${runId}-restore`,
+        forwardedProps: { incidentCode, lastEventSeq, restore: true },
+        signal,
+        dispatch(action) {
+          if (action.type === "STATE_SNAPSHOT") {
+            const snapshot = normalizeSnapshot(action.snapshot, incidentCode);
+            recoveredSnapshot = snapshot?.incidentCode === incidentCode &&
+              snapshot.workflowStatus !== "IDLE" && snapshot.workflowStatus !== "PLANNING" &&
+              (snapshot.eventSeq ?? 0) > (lastEventSeq ?? 0);
+          }
+          if (action.type !== "RUN_ERROR") dispatch(action);
+        },
+      });
+      if (restored.ok ? recoveredSnapshot : restored.aborted) return restored;
     }
 
     dispatch({ type: "RUN_ERROR", message, needsResync });

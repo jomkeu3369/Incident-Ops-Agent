@@ -281,6 +281,51 @@ test("HttpAgent sends resume/cancel with the cursor and consumes progress, check
   assert.equal(state.lastEventSeq, 10);
 });
 
+for (const committed of [true, false]) {
+  test(`an interrupted resume restores once and recognizes ${committed ? "new" : "unchanged"} ledger state`, async (t) => {
+    let state = createInitialState(activeIncident);
+    const incidentCode = state.incidentCode;
+    const threadId = "resume-thread";
+    const requests: unknown[] = [];
+    t.mock.method(globalThis, "fetch", async (_input: RequestInfo | URL, init?: RequestInit) => {
+      const { runId, forwardedProps, messages } = JSON.parse(String(init?.body));
+      requests.push({ runId, forwardedProps, messages: messages.length });
+      const events: object[] = [{ type: "RUN_STARTED", threadId, runId }];
+      if (forwardedProps.restore) {
+        const snapshot = {
+          ...state.snapshot,
+          workflowStatus: committed ? "AWAITING_APPROVAL" : "IDLE",
+          eventSeq: committed ? 9 : 8,
+        };
+        events.push({ type: "STATE_SNAPSHOT", snapshot }, { type: "RUN_FINISHED", threadId, runId });
+      }
+      return new Response(events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""), {
+        headers: { "Content-Type": "text/event-stream" },
+      });
+    });
+
+    const outcome = await runAgUiRequest({
+      url: "http://ag-ui.invalid/",
+      threadId,
+      runId: "r2",
+      userMessage: { id: "r2", content: "계획 재개" },
+      forwardedProps: { incidentCode, resume: true, resumeRunId: "r1", lastEventSeq: 8 },
+      signal: new AbortController().signal,
+      dispatch: (action) => { state = workspaceReducer(state, action); },
+    });
+
+    assert.deepEqual(requests, [
+      { runId: "r2", forwardedProps: { incidentCode, resume: true, resumeRunId: "r1", lastEventSeq: 8 }, messages: 1 },
+      { runId: "r2-restore", forwardedProps: { incidentCode, lastEventSeq: 8, restore: true }, messages: 0 },
+    ]);
+    assert.equal(outcome.ok, committed);
+    assert.equal(state.needsResync, !committed);
+    assert.equal(state.snapshot.workflowStatus, committed ? "AWAITING_APPROVAL" : "IDLE");
+    assert.equal(state.busy, false);
+    assert.equal(state.restoring, false);
+  });
+}
+
 test("HttpAgent SSE end-to-end against /api/mock-ag-ui (plan, restore, approve, 409, reject, error, abort)", async (t) => {
   const baseUrl = process.env.TEST_AG_UI_BASE_URL;
   if (!baseUrl) {

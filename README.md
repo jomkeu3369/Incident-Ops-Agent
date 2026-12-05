@@ -18,7 +18,7 @@ AG-UI · A2A · MCP 3대 표준 프로토콜과 DR-DCI 패턴을 결합했습니
 
 <p>
   <img src="https://img.shields.io/badge/Java_21-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 21" />
-  <img src="https://img.shields.io/badge/Spring_Boot_3.4-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.4" />
+  <img src="https://img.shields.io/badge/Spring_Boot_3.5-6DB33F?style=flat-square&logo=springboot&logoColor=white" alt="Spring Boot 3.5" />
   <img src="https://img.shields.io/badge/Spring_AI_MCP-4E9A06?style=flat-square&logo=spring&logoColor=white" alt="Spring AI MCP" />
   <img src="https://img.shields.io/badge/MyBatis-B01C2E?style=flat-square" alt="MyBatis" />
   <img src="https://img.shields.io/badge/MySQL_8.0-4479A1?style=flat-square&logo=mysql&logoColor=white" alt="MySQL 8.0" />
@@ -100,7 +100,7 @@ Spring 백엔드(`INC-2026-001`)의 장애 목록·승인 원장을 서버 BFF�
 | **Gateway** (`infra/`) | Caddy | `80` | 단일 출처 리버스 프록시 (`/api/ag-ui*`, `/a2a/*`, `/sse*`, `/api/*`, `/`) |
 | **Frontend** (`frontend/`) | Next.js 16 (App Router), TypeScript, `@ag-ui/client` | `3000` | 장애 대응 워크스페이스(AG-UI SSE), 계획 관리(CRUD·시간 겹침 경고), 실행 로그·이상 징후 분석, Spring 서버 BFF |
 | **Agent** (`agent/`) | Python 3.12, FastAPI, LangGraph, `ag-ui-protocol`, `a2a-sdk`, `mcp`, Redis | `8000`–`8002` | `supervisor(:8000)`, `log_agent(:8001)`, `remediation_agent(:8002)`, 발행-구독 로깅 서브 에이전트(LLM 0회) |
-| **Backend** (`backend/`) | Java 21, Spring Boot 3.4.5, MyBatis, Flyway, MySQL 8.0, Spring AI MCP | `8080` | 장애·코퍼스·복구계획·승인·실행·포스트모템 원장 REST API 및 MCP `@Tool` 4종 |
+| **Backend** (`backend/`) | Java 21, Spring Boot 3.5.15, MyBatis, Flyway, MySQL 8.0, Spring AI MCP | `8080` | 장애·코퍼스·복구계획·승인·실행·포스트모템 원장 REST API 및 MCP `@Tool` 4종 |
 
 ### 요청 흐름
 
@@ -168,6 +168,16 @@ Spring 백엔드(`INC-2026-001`)의 장애 목록·승인 원장을 서버 BFF�
 2. **실제 실행 검증:** 로컬 Kubernetes에서 롤백을 실제로 실행하고 지표로 복구를 확인합니다.
 3. **승인 통제 강화:** 승인자 신원·권한, 감사 로그, 승인 만료, 고위험 조치 이중 승인.
 4. **공개 데모:** 사용자 인증을 도입한 뒤 배포합니다.
+
+### 포트폴리오 검증 요약
+
+- 합성 장애 60건에서 에이전틱 DR-DCI는 전체 컨텍스트와 같은 Macro-F1 **0.901**을 기록하며 평균 추정 입력 토큰을 **73.2%** 줄였습니다. [오프라인 4종 비교와 비용 반례](docs/eval/phase6-agentic-dr-dci-report.md)
+- 연결 단절·Supervisor 종료 실험 30회에서 최종 화면과 Spring 원장 상태 불일치는 **0건**이었습니다. [복구 계약 실측](docs/eval/phase7-protocol-resilience-report.md)
+- Caddy 200 VU에서 조사 단위 MCP 세션 재사용 후 종료 이벤트 미수신율은 **35.74% → 6.50%**였고, 50 VU에서는 **0.00% → 5.11%**였습니다. [k6 전후 비교](docs/eval/phase8-k6-load-report.md#같은-조건의-sse-전후-비교)
+
+![Caddy 경유 AG-UI의 MCP 세션 재사용 전후 비교](docs/eval/charts/phase8-mcp-reuse.png)
+
+[종합 보고서와 API 키 없는 재현 절차](docs/eval/phase9-portfolio-report.md) · [3분 12초 시연 영상](docs/eval/phase9-demo.mp4)
 
 ---
 
