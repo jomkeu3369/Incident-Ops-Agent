@@ -9,11 +9,15 @@ import org.apache.ibatis.annotations.Param;
 
 @Mapper
 public interface RemediationMapper {
+    record CompletionApproval(String approvalId, String incidentCode, String planId,
+                              String actionCommand, String decision, String planIncidentCode) {}
+
     RemediationPlan findPlanById(@Param("planId") String planId);
     List<RemediationPlan> findPlansByIncidentCode(@Param("incidentCode") String incidentCode);
     int insertPlan(RemediationPlan plan);
 
     RemediationApproval findApprovalById(@Param("approvalId") String approvalId);
+    CompletionApproval findCompletionApproval(@Param("approvalId") String approvalId);
     List<RemediationApproval> findApprovalsByIncidentCode(@Param("incidentCode") String incidentCode);
     boolean hasUnfinishedPlanApproval(@Param("incidentCode") String incidentCode);
     int insertApproval(RemediationApproval approval);

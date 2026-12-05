@@ -10,8 +10,11 @@ spring:
       server:
         name: ${spring.application.name}
         type: SYNC
+        protocol: SSE
         sse-endpoint: /sse
         sse-message-endpoint: /mcp/message
+        # SSE pings surface disconnected clients so the transport can release their sessions.
+        keep-alive-interval: 2s
         capabilities:
           resource: true
           prompt: false

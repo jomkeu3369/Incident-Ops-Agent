@@ -1,0 +1,94 @@
+x-agent: &agent
+  image: incident-ops-phase8-agent
+  cpus: 2
+  mem_limit: 1g
+  healthcheck:
+    test: ["CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ['PHASE8_PORT'] + '/health')"]
+    interval: 3s
+    timeout: 2s
+    retries: 20
+
+x-env: &agent-env
+  OPENAI_API_KEY: ""
+  EVIDENCE_JUDGE_MODE: rule_based
+  LANGSMITH_TRACING: "false"
+  REDIS_URL: redis://redis:6379/0
+  BACKEND_BASE_URL: http://backend:8080
+  SPRING_MCP_SSE_URL: http://backend:8080/sse
+  INTERNAL_SERVICE_TOKEN: phase8-write-local
+  INTERNAL_INVESTIGATOR_TOKEN: phase8-read-local
+  DR_DCI_MODE: keyword
+
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+  redis:
+    image: redis:7-alpine
+    cpus: 1
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 2s
+      retries: 20
+  log-analyzer-agent:
+    <<: *agent
+    image: ${PHASE8_LOG_IMAGE:-incident-ops-phase8-agent}
+    command: ["uvicorn", "log_agent.main:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      <<: *agent-env
+      PHASE8_PORT: "8001"
+      INTERNAL_SERVICE_TOKEN: phase8-read-local
+    depends_on:
+      backend:
+        condition: service_healthy
+  remediation-agent:
+    <<: *agent
+    command: ["uvicorn", "remediation_agent.main:app", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      <<: *agent-env
+      PHASE8_PORT: "8002"
+      CALENDAR_ADAPTER_MODE: local
+      GITHUB_API_BASE_URL: http://fake-external:9000/github
+      GITHUB_REPO: demo/payment-service
+      GITHUB_TOKEN: phase8-github-stub
+      GRAFANA_PROMETHEUS_URL: http://fake-external:9000/prom
+      GRAFANA_METRICS_TOKEN: phase8-metrics-stub
+    depends_on:
+      backend:
+        condition: service_healthy
+  supervisor-agent:
+    <<: *agent
+    command: ["uvicorn", "supervisor.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      <<: *agent-env
+      PHASE8_PORT: "8000"
+      LOG_AGENT_A2A_URL: http://log-analyzer-agent:8001
+      REMEDIATION_AGENT_A2A_URL: http://remediation-agent:8002
+    depends_on:
+      redis:
+        condition: service_healthy
+      log-analyzer-agent:
+        condition: service_healthy
+      remediation-agent:
+        condition: service_healthy
+  fake-external:
+    image: python:3.12-slim
+    cpus: 1
+    mem_limit: 256m
+    command: ["python", "/fake/fake_external_api.py"]
+    volumes:
+      - ../../scripts/live-verify:/fake:ro
+  caddy:
+    image: caddy:2-alpine
+    cpus: 1
+    mem_limit: 256m
+    volumes:
+      - ../../infra/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      supervisor-agent:
+        condition: service_healthy
+  k6:
+    environment:
+      PHASE8_AGUI_URL: http://caddy

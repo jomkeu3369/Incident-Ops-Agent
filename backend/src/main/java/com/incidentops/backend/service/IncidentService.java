@@ -19,6 +19,7 @@ import com.incidentops.backend.mapper.CorpusMapper;
 import com.incidentops.backend.mapper.IncidentMapper;
 import com.incidentops.backend.mapper.PostMortemMapper;
 import com.incidentops.backend.mapper.RemediationMapper;
+import com.incidentops.backend.mapper.RemediationMapper.CompletionApproval;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -168,15 +169,15 @@ public class IncidentService {
     public CompleteIncidentResponse completeIncidentWithPostMortem(String incidentCode, CompleteIncidentRequest request) {
         Incident incident = lockIncident(incidentCode);
         String canonicalCode = incident.getIncidentCode();
-        RemediationApproval approval = validateApproval(canonicalCode, request);
+        CompletionApproval approval = validateApproval(canonicalCode, request);
         String status = request.executionStatus().toUpperCase(Locale.ROOT);
         if (!"SUCCESS".equals(status) && !"FAILED".equals(status)) {
             throw new IllegalArgumentException("executionStatus는 SUCCESS 또는 FAILED만 허용됩니다.");
         }
-        RemediationExecution existingExecution = remediationMapper.findExecutionByApprovalId(approval.getApprovalId());
+        RemediationExecution existingExecution = remediationMapper.findExecutionByApprovalId(approval.approvalId());
         if (existingExecution != null) {
             if (!canonicalCode.equals(existingExecution.getIncidentCode())
-                    || !sameCommand(existingExecution.getActionCommand(), approval.getActionCommand())
+                    || !sameCommand(existingExecution.getActionCommand(), approval.actionCommand())
                     || !status.equals(existingExecution.getExecutionStatus())) {
                 throw new ConflictException("이미 기록된 실행 결과와 완료 요청이 일치하지 않습니다.");
             }
@@ -193,7 +194,7 @@ public class IncidentService {
         }
 
         requireUnresolved(incident);
-        if (approval.getPlanId() == null) {
+        if (approval.planId() == null) {
             throw new ConflictException("실행 결과를 기록하려면 계획에 연결된 새 승인이 필요합니다.");
         }
         if ("SUCCESS".equals(status)) {
@@ -206,16 +207,16 @@ public class IncidentService {
         }
 
         RemediationExecution execution = RemediationExecution.builder()
-                .approvalId(approval.getApprovalId())
+                .approvalId(approval.approvalId())
                 .incidentCode(canonicalCode)
-                .actionCommand(approval.getActionCommand())
+                .actionCommand(approval.actionCommand())
                 .executedBy(request.executedBy())
                 .executionStatus(status)
                 .executionOutput(request.executionOutput())
                 .verificationSummary(request.verificationSummary())
                 .build();
         remediationMapper.insertExecution(execution);
-        RemediationExecution savedExecution = remediationMapper.findExecutionByApprovalId(approval.getApprovalId());
+        RemediationExecution savedExecution = remediationMapper.findExecutionByApprovalId(approval.approvalId());
 
         if ("FAILED".equals(status)) {
             return new CompleteIncidentResponse(
@@ -228,12 +229,12 @@ public class IncidentService {
         }
 
         String summary = isBlank(request.remediationSummary())
-                ? approval.getActionCommand() + " 실행 완료"
+                ? approval.actionCommand() + " 실행 완료"
                 : request.remediationSummary();
 
         PostMortem postMortem = PostMortem.builder()
                 .incidentCode(canonicalCode)
-                .approvalId(approval.getApprovalId())
+                .approvalId(approval.approvalId())
                 .rootCause(request.rootCause())
                 .timelineMarkdown(request.timelineMarkdown())
                 .remediationSummary(summary)
@@ -287,19 +288,19 @@ public class IncidentService {
         }
     }
 
-    private RemediationApproval validateApproval(String incidentCode, CompleteIncidentRequest request) {
-        RemediationApproval approval = remediationMapper.findApprovalById(request.approvalId());
-        if (approval == null || !incidentCode.equals(approval.getIncidentCode())) {
+    private CompletionApproval validateApproval(String incidentCode, CompleteIncidentRequest request) {
+        CompletionApproval approval = remediationMapper.findCompletionApproval(request.approvalId());
+        if (approval == null || !incidentCode.equals(approval.incidentCode())) {
             throw new ConflictException("해당 장애의 승인 요청을 찾을 수 없습니다.");
         }
-        if (!"APPROVED".equals(approval.getDecision())) {
-            throw new ConflictException("승인(APPROVED)되지 않은 요청입니다. 현재 상태: " + approval.getDecision());
+        if (!"APPROVED".equals(approval.decision())) {
+            throw new ConflictException("승인(APPROVED)되지 않은 요청입니다. 현재 상태: " + approval.decision());
         }
-        if (!sameCommand(request.actionCommand(), approval.getActionCommand())) {
+        if (!sameCommand(request.actionCommand(), approval.actionCommand())) {
             throw new ConflictException("승인된 복구 명령어와 실행 명령어가 일치하지 않습니다.");
         }
-        if (approval.getPlanId() != null) {
-            requireIncidentPlan(incidentCode, approval.getPlanId());
+        if (approval.planId() != null && !incidentCode.equals(approval.planIncidentCode())) {
+            throw new ConflictException("해당 장애의 복구 계획을 찾을 수 없습니다.");
         }
         return approval;
     }

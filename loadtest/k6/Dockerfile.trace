@@ -1,0 +1,2 @@
+FROM incident-ops-phase8-backend:after
+ADD https://repo.maven.apache.org/maven2/io/opentelemetry/javaagent/opentelemetry-javaagent/2.21.0/opentelemetry-javaagent-2.21.0.jar /opt/otel-agent.jar

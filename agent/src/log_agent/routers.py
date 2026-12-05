@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 import hashlib
 import json
 import time
+from typing import Awaitable, Callable
 import uuid
 from fastapi import APIRouter, Depends, FastAPI
 from a2a.server.agent_execution import AgentExecutor, RequestContext
@@ -72,6 +73,17 @@ def _investigator_backend(app: FastAPI) -> BackendClient:
     return BackendClient(container.settings, container.http_client, agent_role="investigator")
 
 
+async def _investigate(
+    backend: BackendClient,
+    cfg: Settings,
+    req: LogInvestigationRequest,
+    *,
+    on_pull_start: Callable[[], Awaitable[None]] | None = None,
+) -> LogInvestigationResponse:
+    async with backend.investigation_mcp() as scoped_backend:
+        return await run_dr_dci_investigation(scoped_backend, cfg, req, on_pull_start=on_pull_start)
+
+
 @router.get("/ping")
 async def internal_ping() -> dict[str, str]:
     """내부 토큰 인증 확인용 엔드포인트."""
@@ -92,7 +104,7 @@ async def investigate_logs(body: LogInvestigationRequest, backend: BackendClient
             agent_role="investigator",
         )
     )
-    return await run_dr_dci_investigation(ro_backend, cfg, body)
+    return await _investigate(ro_backend, cfg, body)
 
 
 class LogAgentExecutor(AgentExecutor):
@@ -162,7 +174,7 @@ class LogAgentExecutor(AgentExecutor):
 
                 cfg = self._app.state.container.settings
                 task = asyncio.create_task(
-                    run_dr_dci_investigation(_investigator_backend(self._app), cfg, req, on_pull_start=on_pull_start)
+                    _investigate(_investigator_backend(self._app), cfg, req, on_pull_start=on_pull_start)
                 )
                 work = _Investigation(task, pulling)
                 if key is not None:

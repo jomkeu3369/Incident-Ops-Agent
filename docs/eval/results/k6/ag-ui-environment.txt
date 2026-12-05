@@ -1,0 +1,17 @@
+Phase 8 AG-UI and protocol capture, 2026-12-05 KST
+["incident-ops-phase8-agent:latest"] sha256:a0ec4b278d291c6e4a21e34c3f98d35cf0e9c59c430cd68058f4a723c36c5179
+["incident-ops-phase8-backend:after"] sha256:903a205d543399af179f23adb759ccd903289ebf0e9ea29c2be4c00731cd2ce7
+["incident-ops-phase8-backend:trace"] sha256:be8f9d55e8f8dbda4a7d4d28557b1368407b0aeb438aba452bfd0431d8d66049
+["incident-ops-phase8-k6:latest"] sha256:cf19c77f69aa2c54ed704579b7c7592012f2d4bd58ef3d1b3386cd696cf89a58
+["caddy:2-alpine"] sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+["redis:7-alpine"] sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+["mysql:8.0"] sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+["otel/opentelemetry-collector-contrib:0.137.0"] sha256:886722fe0f37af9d1fe24d29529253ec59fbf263b3b1df4facaf221373e19d23
+fastapi 0.165.1
+uvicorn 0.55.0
+a2a-sdk 1.4.0
+mcp 2.3.0
+ag-ui-protocol 1.0.0
+langgraph 1.2.25
+redis 8.2.0
+v2.11.9 h1:bhZtcRKQOq0fuLvEgCdPYvUxXyGn9kzjG4lh2332DTE=
