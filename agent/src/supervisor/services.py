@@ -414,9 +414,13 @@ class SupervisorService:
                         same_request = (props.resumeRunId is None or identified) and (
                             not user_text or saved_vals.get("user_message") == user_text
                         )
-                        if getattr(saved_state, "next", None):
+                        next_steps = getattr(saved_state, "next", ())
+                        if next_steps:
                             if same_incident and same_request:
                                 graph_input = None
+                                if "execute_remediation" in next_steps:
+                                    # execute_log emitted this start on the previous AG-UI stream.
+                                    await ui_queue.put({"kind": "step_start", "step": "execute"})
                             elif not same_incident and hasattr(self._checkpointer, "adelete_thread"):
                                 # 다른 장애의 체크포인트가 섞이지 않도록 격리 삭제하고 새 장애 입력으로 시작한다
                                 await self._checkpointer.adelete_thread(tid)

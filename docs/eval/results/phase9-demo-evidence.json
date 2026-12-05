@@ -1,0 +1,42 @@
+{
+  "approve": {
+    "incident": "INC-LV-05234858-001",
+    "incidentStatus": "RESOLVED",
+    "plans": 1,
+    "approvals": 1,
+    "executions": 1,
+    "postMortem": true,
+    "postMortems": 1
+  },
+  "block": {
+    "incident": "INC-LV-05234858-002",
+    "incidentStatus": "OPEN",
+    "plans": 0,
+    "approvals": 0,
+    "executions": 0,
+    "postMortem": false,
+    "postMortems": 0
+  },
+  "resume": {
+    "incident": "INC-LV-05234858-003",
+    "incidentStatus": "WAITING_APPROVAL",
+    "plans": 1,
+    "approvals": 1,
+    "executions": 0,
+    "postMortem": false,
+    "postMortems": 0,
+    "restoredStatus": "AWAITING_APPROVAL",
+    "approvalId": "APR-INC-LV-05234858-003-DE3A34DB",
+    "completedInvestigationCalls": 1
+  },
+  "preApprovalCompletion": {
+    "http": 409,
+    "body": {
+      "timestamp": "2026-12-05T14:49:57.633635045",
+      "status": 409,
+      "error": "Conflict",
+      "message": "승인(APPROVED)되지 않은 요청입니다. 현재 상태: PENDING"
+    },
+    "executionRows": 0
+  }
+}

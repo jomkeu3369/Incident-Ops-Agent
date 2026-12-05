@@ -1,0 +1,284 @@
+{
+  "schemaVersion": "phase7-live-stack-v1",
+  "metadata": {
+    "recordedAt": "2026-12-05T14:53:51+00:00",
+    "commit": "7e7f86e7948419b742e1437869298db98cca7480",
+    "workingTreeDirty": true,
+    "host": {
+      "os": "Windows-11-10.0.26300-SP0",
+      "python": "3.12.16"
+    },
+    "docker": "29.10.1 / 20 CPU / 16647028736 bytes",
+    "libraries": {
+      "a2a-sdk": "1.4.0",
+      "mcp": "2.3.0",
+      "ag-ui-protocol": "1.0.0",
+      "langgraph": "1.2.25"
+    },
+    "scope": {
+      "real": [
+        "MySQL 8.0",
+        "Redis 7",
+        "Spring Boot MCP/REST",
+        "supervisor",
+        "log_agent",
+        "remediation_agent",
+        "Caddy"
+      ],
+      "substituted": [
+        "GitHub Deployments API",
+        "Grafana Prometheus API (fixed responses)",
+        "local empty freeze calendar"
+      ],
+      "judge": "rule_based (no LLM calls)",
+      "execution": "simulated rollback",
+      "processKill": "docker kill (SIGKILL) of the supervisor only, while the SSE stream is still open",
+      "preCommitControl": "remediation_agent is paused (docker pause) so the supervisor cannot commit before the interruption",
+      "clientConnectRetries": 5,
+      "verificationFixtures": "per-incident deploy-correlation log chunk and one shared verification runbook (seed demo data alone ends BLOCKED under rule_based)"
+    }
+  },
+  "agui": {
+    "summary": {
+      "during_investigation": {
+        "runs": 2,
+        "passed": 2
+      },
+      "awaiting_approval": {
+        "runs": 2,
+        "passed": 2
+      },
+      "during_completion": {
+        "runs": 2,
+        "passed": 2
+      },
+      "explicit_cancel": {
+        "runs": 1,
+        "passed": 1
+      }
+    },
+    "runs": {
+      "during_investigation": [
+        {
+          "incident": "INC-LV-05235351-001",
+          "interruptObserved": true,
+          "ledgerBeforeResume": {
+            "incidentStatus": "OPEN",
+            "plans": 0,
+            "approvals": 0,
+            "executions": 0,
+            "postMortem": false
+          },
+          "ledgerAfter": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "finalUiStatus": "AWAITING_APPROVAL",
+          "completedInvestigationCalls": 1,
+          "supervisorRecreated": false,
+          "passed": true,
+          "attempt": 1,
+          "transport": "direct",
+          "processKilled": false,
+          "seconds": 0.41
+        },
+        {
+          "incident": "INC-LV-05235351-004",
+          "interruptObserved": true,
+          "ledgerBeforeResume": {
+            "incidentStatus": "OPEN",
+            "plans": 0,
+            "approvals": 0,
+            "executions": 0,
+            "postMortem": false
+          },
+          "ledgerAfter": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "finalUiStatus": "AWAITING_APPROVAL",
+          "completedInvestigationCalls": 1,
+          "supervisorRecreated": false,
+          "passed": true,
+          "attempt": 2,
+          "transport": "caddy",
+          "processKilled": true,
+          "seconds": 3.56
+        }
+      ],
+      "awaiting_approval": [
+        {
+          "incident": "INC-LV-05235351-002",
+          "interruptObserved": true,
+          "ledgerBeforeRestore": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "ledgerAfter": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "finalUiStatus": "AWAITING_APPROVAL",
+          "completedInvestigationCalls": [
+            1,
+            1
+          ],
+          "supervisorRecreated": false,
+          "passed": true,
+          "attempt": 1,
+          "transport": "direct",
+          "processKilled": false,
+          "seconds": 0.38
+        },
+        {
+          "incident": "INC-LV-05235351-005",
+          "interruptObserved": true,
+          "ledgerBeforeRestore": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "ledgerAfter": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "finalUiStatus": "AWAITING_APPROVAL",
+          "completedInvestigationCalls": [
+            1,
+            1
+          ],
+          "supervisorRecreated": false,
+          "passed": true,
+          "attempt": 2,
+          "transport": "caddy",
+          "processKilled": true,
+          "seconds": 3.01
+        }
+      ],
+      "during_completion": [
+        {
+          "incident": "INC-LV-05235351-003",
+          "interruptObserved": true,
+          "disconnectAfterCommit": false,
+          "rowsAtInterrupt": {
+            "executions": 0,
+            "postMortems": 0
+          },
+          "ledgerBeforeRecovery": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "restoredUiStatus": "AWAITING_EXECUTION_RESULT",
+          "retriedSameApproval": true,
+          "finalUiStatus": "RESOLVED",
+          "resendAfterResolved": {
+            "http": 409,
+            "finalUiStatus": null
+          },
+          "completedInvestigationCalls": [
+            1,
+            1
+          ],
+          "ledgerAfter": {
+            "incidentStatus": "RESOLVED",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 1,
+            "postMortem": true
+          },
+          "rowsAfter": {
+            "executions": 1,
+            "postMortems": 1
+          },
+          "supervisorRecreated": false,
+          "passed": true,
+          "attempt": 1,
+          "transport": "direct",
+          "processKilled": false,
+          "seconds": 1.91
+        },
+        {
+          "incident": "INC-LV-05235351-006",
+          "interruptObserved": true,
+          "disconnectAfterCommit": false,
+          "rowsAtInterrupt": {
+            "executions": 0,
+            "postMortems": 0
+          },
+          "ledgerBeforeRecovery": {
+            "incidentStatus": "WAITING_APPROVAL",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 0,
+            "postMortem": false
+          },
+          "restoredUiStatus": "AWAITING_EXECUTION_RESULT",
+          "retriedSameApproval": true,
+          "finalUiStatus": "RESOLVED",
+          "resendAfterResolved": {
+            "http": 409,
+            "finalUiStatus": null
+          },
+          "completedInvestigationCalls": [
+            1,
+            1
+          ],
+          "ledgerAfter": {
+            "incidentStatus": "RESOLVED",
+            "plans": 1,
+            "approvals": 1,
+            "executions": 1,
+            "postMortem": true
+          },
+          "rowsAfter": {
+            "executions": 1,
+            "postMortems": 1
+          },
+          "supervisorRecreated": false,
+          "passed": true,
+          "attempt": 2,
+          "transport": "caddy",
+          "processKilled": true,
+          "seconds": 4.56
+        }
+      ],
+      "explicit_cancel": [
+        {
+          "incident": "INC-LV-05235351-007",
+          "cancelSent": true,
+          "finalUiStatus": "CANCELLED",
+          "ledgerAfter": {
+            "incidentStatus": "OPEN",
+            "plans": 0,
+            "approvals": 0,
+            "executions": 0,
+            "postMortem": false
+          },
+          "passed": true,
+          "attempt": 1,
+          "transport": "direct"
+        }
+      ]
+    }
+  }
+}

@@ -343,6 +343,27 @@ async def test_resume_of_finished_run_replays_without_rerunning_workers() -> Non
     assert [m["role"] for m in memory["messages"]] == ["user", "assistant"]
 
 
+async def test_resume_after_log_checkpoint_opens_execute_step_on_new_stream() -> None:
+    world = _World()
+    gate = world.gates["plan_worker"]
+    gate.armed = True
+    async with world.http() as http:
+        running = asyncio.create_task(_run(world.service(http), "r1", {}, PROMPT))
+        await _wait(gate.entered)
+        running.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await running
+
+        events = await _run(world.service(http), "r2", {"resume": True, "resumeRunId": "r1"}, PROMPT)
+
+    steps = [(e["type"], e["stepName"]) for e in events if e["type"] in {"STEP_STARTED", "STEP_FINISHED"}]
+    assert steps == [(kind, step) for step in ("execute", "evaluate", "respond") for kind in ("STEP_STARTED", "STEP_FINISHED")]
+    assert events[1] == {"type": "STEP_STARTED", "stepName": "execute"}
+    assert events[-1]["type"] == "RUN_FINISHED"
+    assert _last_snapshot(events)["approval"]["approvalId"] == world.approvals[0]["approvalId"]
+    assert (world.calls["log"], len(world.plans), len(world.approvals), len(world.executions)) == (1, 1, 1, 0)
+
+
 @pytest.mark.parametrize("gate_name", ["plan_written", "approval_written"])
 async def test_resume_after_disconnect_during_ledger_registration_reuses_own_rows(gate_name: str) -> None:
     world = _World()
