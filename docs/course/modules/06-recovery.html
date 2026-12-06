@@ -1,0 +1,205 @@
+<section class="module" id="module-6" style="background: var(--color-bg-warm)" aria-labelledby="module-6-title">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number" aria-hidden="true">06</span>
+      <h2 class="module-title" id="module-6-title">중단된 연결에서 승인 대기까지</h2>
+      <p class="module-subtitle">Phase 9에서 브라우저가 놓친 상태를 찾아 면접에서 문제, 원인, 수정, 검증을 설명해 보세요.</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h3 class="screen-heading">화면은 끊겼는데 승인 요청은 남아 있습니다</h3>
+        <p>책갈피는 이어 읽을 쪽수를, 결재 서류는 이미 처리한 업무를 알려 줍니다. 같은 사고를 이어서 보려면 각 기록이 답할 수 있는 질문부터 확인합니다.</p>
+        <div class="pattern-cards">
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-1)">
+            <h4 class="pattern-title">어디서 이어갈까요?</h4>
+            <p class="pattern-desc">Supervisor는 <span class="term" data-definition="진행 위치처럼 자주 읽는 데이터를 저장하는 시스템입니다. 여기서는 Supervisor가 이어갈 단계를 찾습니다.">Redis</span>의 <span class="term" data-definition="워크플로가 중단된 뒤 이어갈 수 있도록 처리 위치와 작업 상태를 저장한 기록입니다.">체크포인트</span>에서 이어갈 작업을 확인합니다.</p>
+          </div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-2)">
+            <h4 class="pattern-title">무슨 업무가 처리됐나요?</h4>
+            <p class="pattern-desc">Spring <span class="term" data-definition="승인 요청과 복구 실행 기록을 확인하는 기준입니다. 승인 요청이 있다면 고유 ID로 당시 기록을 찾을 수 있습니다.">원장</span>에서 승인 요청 ID, 승인 처리 여부, 모의 복구 실행 기록을 확인합니다.</p>
+          </div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-3)">
+            <h4 class="pattern-title">화면에 무엇을 보여 줄까요?</h4>
+            <p class="pattern-desc">브라우저는 <span class="term" data-definition="특정 시점의 사고 진행 상태를 한 번에 담은 데이터입니다. 브라우저는 이 정보를 받아 상태와 승인 요청을 표시합니다.">스냅샷</span>을 받아 현재 진행 단계와 승인 요청을 표시합니다.</p>
+          </div>
+        </div>
+        <div class="callout callout-accent">
+          <div class="callout-content">
+            <strong class="callout-title">중단 뒤 이어갈 작업과 이미 기록된 업무를 각각 확인합니다</strong>
+            <p>Phase 9에서 운영자는 계획 수립 <span class="term" data-definition="운영자가 같은 사고와 같은 요청으로 작업을 다시 요청하면, Supervisor가 저장한 위치에서 이어가는 동작입니다.">재개(resume)</span>를 한 번 요청했습니다. 운영자가 명시적으로 취소하면 Supervisor는 원격 워커에 <code>CancelTask</code>를 보낼 수 있습니다.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h3 class="screen-heading">새 연결에도 단계 시작이 필요합니다</h3>
+        <p>브라우저의 <span class="term" data-definition="이 화면에서 Supervisor가 작업 진행 상태를 브라우저에 전달할 때 사용하는 규약입니다.">AG-UI</span> <span class="term" data-definition="브라우저가 서버의 진행 메시지를 읽고 화면 코드에서 쓸 수 있게 해 주는 소프트웨어 도구 모음입니다.">SDK</span>는 단계의 시작과 끝이 같은 연결에 도착하는 <span class="term" data-definition="서버와 브라우저가 진행 메시지를 주고받는 순서입니다. 이 단계의 완료를 처리하려면 해당 연결에서 시작을 먼저 받아야 합니다.">이벤트 순서</span>를 검사합니다.</p>
+        <div class="pattern-cards">
+          <div class="pattern-card">
+            <h4 class="pattern-title">끊기기 전</h4>
+            <p class="pattern-desc">조사 워커를 호출하는 단계에서 <code>STEP_STARTED(execute)</code>가 나갔습니다.</p>
+          </div>
+          <div class="pattern-card">
+            <h4 class="pattern-title">수정 전 재개</h4>
+            <p class="pattern-desc">복구 워커 단계부터 이어가면서 <code>STEP_FINISHED</code>가 먼저 나갔습니다. 서버가 후속 <code>STATE_SNAPSHOT</code>과 <code>RUN_FINISHED</code>까지 보냈지만 SDK가 순서 오류로 응답을 처리하지 못했습니다.</p>
+          </div>
+          <div class="pattern-card">
+            <h4 class="pattern-title">수정 후 재개</h4>
+            <p class="pattern-desc">새 연결에서 <code>STEP_STARTED(execute)</code>를 다시 보냅니다. 복구 워커 단계가 이어지고 브라우저는 이후 완료 이벤트를 처리합니다.</p>
+          </div>
+        </div>
+
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">실제 코드</span>
+            <pre><code>                        next_steps <span class="code-operator">=</span> getattr(saved_state, <span class="code-string">"</span><span class="code-string">next</span><span class="code-string">"</span>, ())
+                        <span class="code-keyword">if</span> next_steps:
+                            <span class="code-keyword">if</span> same_incident <span class="code-operator">and</span> same_request:
+                                graph_input <span class="code-operator">=</span> <span class="code-keyword">None</span>
+                                <span class="code-keyword">if</span> <span class="code-string">"</span><span class="code-string">execute_remediation</span><span class="code-string">"</span> <span class="code-operator">in</span> next_steps:
+                                    <span class="code-comment"># execute_log emitted this start on the previous AG-UI stream.</span>
+                                    <span class="code-keyword">await</span> ui_queue<span class="code-operator">.</span>put({<span class="code-string">"</span><span class="code-string">kind</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">step_start</span><span class="code-string">"</span>, <span class="code-string">"</span><span class="code-string">step</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">execute</span><span class="code-string">"</span>})</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">한 줄씩 읽기</span>
+            <div class="translation-lines">
+              <p class="tl">저장한 진행 위치에서 남은 단계를 찾습니다.</p>
+              <p class="tl">같은 사고와 같은 요청이면 기존 진행 상태를 재개합니다.</p>
+              <p class="tl">복구 워커 단계가 남아 있으면 이전 연결에 보냈던 시작을 새 연결에도 보냅니다.</p>
+            </div>
+          </div>
+        </div>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/supervisor/services.py#L417">services.py 417–423줄</a></p>
+      </section>
+
+      <section class="screen animate-in">
+        <h3 class="screen-heading">응답 전에 상태를 저장합니다</h3>
+        <p>Supervisor는 상태 변경을 <span class="term" data-definition="변경한 내용을 저장소에 기록하는 과정입니다. 이 사례에서는 상태를 저장한 뒤 브라우저에 전송합니다.">커밋</span>한 뒤 브라우저에 전송합니다. <span class="term" data-definition="스냅샷에 붙는 번호입니다. 브라우저는 자신이 본 번호보다 큰 번호를 확인해 더 최신인 상태를 알아봅니다."><code>eventSeq</code></span>는 브라우저가 이미 받은 상태와 저장된 최신 상태를 비교하는 데 쓰입니다.</p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">실제 코드</span>
+            <pre><code>    <span class="code-keyword">async</span> <span class="code-keyword">def</span> <span class="code-function">_commit_snapshot</span>(self, thread_id: str, memory: dict[str, Any], props: ForwardedPropsInput, snapshot: dict[str, Any], last_step: str) <span class="code-operator">-</span><span class="code-operator">&gt;</span> dict[str, Any]:
+        <span class="code-string">"""모든 상태 전이에 같은 규칙을 적용한다: 순번을 올리고 저장한 뒤에만 전송한다."""</span>
+        sequence <span class="code-operator">=</span> max(int(memory<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">lastEventSeq</span><span class="code-string">"</span>) <span class="code-operator">or</span> <span class="code-number">0</span>), props<span class="code-operator">.</span>lastEventSeq <span class="code-operator">or</span> <span class="code-number">0</span>) <span class="code-operator">+</span> <span class="code-number">1</span>
+        committed <span class="code-operator">=</span> {<span class="code-operator">*</span><span class="code-operator">*</span>snapshot, <span class="code-string">"</span><span class="code-string">eventSeq</span><span class="code-string">"</span>: sequence}
+        memory<span class="code-operator">.</span>update(incidentCode<span class="code-operator">=</span>props<span class="code-operator">.</span>incidentCode, snapshot<span class="code-operator">=</span>committed, lastEventSeq<span class="code-operator">=</span>sequence, lastCompletedStep<span class="code-operator">=</span>last_step)
+        <span class="code-keyword">await</span> self<span class="code-operator">.</span>_store<span class="code-operator">.</span>save_thread_memory(thread_id, memory)
+        <span class="code-keyword">return</span> committed</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">한 줄씩 읽기</span>
+            <div class="translation-lines">
+              <p class="tl">서버가 보관한 번호와 브라우저가 마지막으로 본 번호 중 높은 값에 1을 더합니다.</p>
+              <p class="tl">새 번호를 붙인 스냅샷과 마지막으로 끝낸 단계를 진행 기록에 담습니다.</p>
+              <p class="tl">해당 대화의 상태 저장을 기다린 뒤 전송에 사용할 스냅샷을 돌려줍니다.</p>
+            </div>
+          </div>
+        </div>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/supervisor/services.py#L183">services.py 183–189줄</a></p>
+        <div class="callout callout-info">
+          <div class="callout-content">
+            <strong class="callout-title">승인 ID가 저장되고도 화면에는 도착하지 않을 수 있습니다</strong>
+            <p>재개 응답이 끝 이벤트 전에 <span class="term" data-definition="연결이 끝나서 더 읽을 데이터가 없는 상태입니다. 이 실험에서는 브라우저가 최종 상태를 받기 전에 응답이 끝났습니다.">EOF</span>에 이르거나 <span class="term" data-definition="서버가 요청을 처리하는 과정에서 오류가 생겼음을 나타내는 응답 상태입니다.">5xx</span> 오류로 끝나면, 브라우저는 같은 대화에서 <span class="term" data-definition="이미 저장된 상태를 한 번 조회해 화면을 맞추는 동작입니다. 이 요청은 조사나 승인 생성 같은 작업을 다시 수행하지 않습니다.">복원(restore)</span>을 한 번 요청합니다. 같은 사고의 상태가 초기 또는 계획 중 단계를 벗어났고 <code>eventSeq</code>가 더 크면 복원이 성공합니다.</p>
+          </div>
+        </div>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/frontend/app/ag-ui-client.ts#L298">ag-ui-client.ts 298–318줄</a></p>
+      </section>
+
+      <section class="screen animate-in">
+        <h3 class="screen-heading">정상 재개와 응답 잘림을 비교합니다</h3>
+        <div class="pattern-cards">
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-1)">
+            <h4 class="pattern-title">수정 전 · 재개 응답 순서 오류</h4>
+            <p class="pattern-desc">Spring 원장에 승인 요청이 남았지만 화면은 연결 중단을 표시했습니다.</p>
+          </div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-2)">
+            <h4 class="pattern-title">수정 후 · 정상 재개</h4>
+            <p class="pattern-desc"><strong>자동 복원 0회</strong></p>
+            <p class="pattern-desc">운영자 재개 1회. 브라우저가 재개 응답을 끝까지 받았습니다.</p>
+          </div>
+          <div class="pattern-card" style="border-top: 3px solid var(--color-actor-3)">
+            <h4 class="pattern-title">수정 후 · 저장 직후 응답 잘림</h4>
+            <p class="pattern-desc"><strong>자동 복원 1회</strong></p>
+            <p class="pattern-desc">운영자 재개 1회. 브라우저에서 <code>STATE_SNAPSHOT</code> 직전부터 응답을 잘라 저장 상태 조회를 확인했습니다.</p>
+          </div>
+        </div>
+        <p>수정 후 두 실험 모두 화면의 승인 ID가 Spring 원장과 일치했습니다. 각 실험에서 조사 <strong>1회</strong>, 승인 요청 <strong>1건</strong>, 모의 복구 실행 <strong>0건</strong>을 확인했습니다.</p>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/docs/eval/phase9-portfolio-report.md">Phase 9 포트폴리오 검증 보고서</a></p>
+      </section>
+
+      <section class="screen animate-in">
+        <h3 class="screen-heading">면접에서 60초로 설명해 보세요</h3>
+        <p>“재개한 뒤 원장에는 승인 요청이 있는데 화면이 멈춘 문제를 어떻게 해결했나요?” 원인을 어떤 기록에서 찾았고, 무엇을 비교해 수정 효과를 확인했는지 말해 보세요.</p>
+        <details class="pattern-card">
+          <summary>60초 예시 답변</summary>
+          <p>“Phase 9에서 계획 수립을 재개했을 때 Spring 원장에는 승인 요청이 있었는데 화면은 연결 중단을 표시했습니다. 조사 중 기존 연결에 실행 단계 시작이 이미 나갔고, Redis 체크포인트에서 복구 워커 단계로 이어갈 때 새 연결에는 완료만 나갔습니다. AG-UI SDK가 그 순서를 거부했습니다.”</p>
+          <p>“새 연결에도 단계 시작을 보내도록 고쳤습니다. 재개 응답이 중간에 끝나면 브라우저가 저장된 상태를 한 번 조회하도록 했습니다.”</p>
+          <p>“운영자가 한 번씩 재개한 결과, 정상 응답은 자동 복원 0회, 최종 스냅샷 직전에 자른 응답은 1회였습니다. 두 실험에서 각각 조사 1회, 승인 요청 1건, 모의 복구 실행 0건을 확인했고 화면과 원장의 승인 ID가 일치했습니다.”</p>
+        </details>
+        <details class="pattern-card">
+          <summary>꼬리 질문과 검증 범위</summary>
+          <div class="pattern-cards">
+            <div class="pattern-card">
+              <h4 class="pattern-title">복원 조회로도 조사할 수 있나요?</h4>
+              <p class="pattern-desc">복원의 목적은 같은 사고의 저장 상태를 한 번 읽어 화면을 최신 상태로 맞추는 것입니다. 작업을 이어가는 재개는 운영자가 요청합니다.</p>
+            </div>
+            <div class="pattern-card">
+              <h4 class="pattern-title">연결 중단을 취소로 처리하나요?</h4>
+              <p class="pattern-desc">연결 중단은 응답 전달 실패입니다. 명시적 취소는 운영자의 요청이고, Supervisor가 <span class="term" data-definition="Supervisor와 워커가 작업을 요청하고 진행 상태나 취소를 주고받는 규약입니다.">A2A</span>로 원격 워커에 취소를 전달할 수 있습니다.</p>
+            </div>
+            <div class="pattern-card">
+              <h4 class="pattern-title">파일럿 결과로 어디까지 설명할 수 있나요?</h4>
+              <p class="pattern-desc">두 실험에서 저장된 승인 요청과 브라우저 표시가 다시 일치했고 조사와 승인 요청이 중복되지 않았습니다. 장기 운영, 실제 <span class="term" data-definition="애플리케이션이 여러 서버에서 실행되도록 관리하는 시스템입니다. 여기서 검증한 복구 실행은 원장에 기록되는 모의 처리입니다.">Kubernetes</span> 조치, 사용자 인증은 별도의 검증 항목입니다.</p>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="screen animate-in">
+        <h3 class="screen-heading">상황별로 어디를 확인할까요?</h3>
+        <div class="quiz-container" id="quiz-module6">
+          <div class="quiz-question-block" data-correct="event-order"
+               data-explanation-right="새 연결에 어떤 이벤트가 먼저 도착했는지 보면 원장의 상태와 화면이 어긋난 이유를 확인할 수 있습니다."
+               data-explanation-wrong="승인 ID가 이미 존재하면 우선 새 연결의 시작 및 완료 이벤트를 살펴보세요. SDK의 순서 오류가 후속 스냅샷 반영을 막을 수 있습니다.">
+            <h4 class="quiz-question">새 재개 응답에서 SDK가 <code>STEP_FINISHED</code>를 거부했습니다. Spring 원장 조회는 정상이고 승인 ID도 있습니다. 무엇을 먼저 확인할까요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="redis-time" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>Redis 체크포인트를 오래 보관하도록 조정합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="event-order" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>새 연결에서 해당 단계의 시작 이벤트가 먼저 나갔는지 확인합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="new-approval" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>승인 요청을 새로 만든 뒤 그 ID로 화면을 갱신합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="ledger"
+               data-explanation-right="승인과 모의 실행은 업무 기록입니다. Spring 원장에서 사고의 승인 상태와 실행 내역을 함께 확인하세요."
+               data-explanation-wrong="체크포인트는 작업 위치를, 스냅샷은 전달받은 화면 상태를 보여 줍니다. 승인과 모의 실행 여부는 Spring 원장에서 판단하세요.">
+            <h4 class="quiz-question">브라우저가 오래된 승인 대기를 표시합니다. 교대 운영자가 승인 처리 여부와 모의 실행 기록을 확인하려면 어디를 봐야 할까요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="ledger" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>Spring 원장의 같은 사고에 연결된 승인과 실행 내역을 조회합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="checkpoint" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>Redis 체크포인트에서 다음에 실행할 단계 이름을 확인합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="cached-screen" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>교대 전 브라우저가 마지막으로 받은 화면 상태를 확인합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="restore"
+               data-explanation-right="같은 사고의 최신 승인 대기는 읽기 요청만으로 화면에 표시할 수 있습니다. 이미 저장된 업무는 그대로 유지됩니다."
+               data-explanation-wrong="커밋이 먼저 끝났으므로 저장 상태부터 조회해 보세요. 12보다 큰 순번과 같은 사고의 진행 상태를 확인하면 화면을 갱신할 수 있습니다.">
+            <h4 class="quiz-question">브라우저가 순번 12까지 본 뒤 재개 응답이 끊겼습니다. 서버에는 같은 사고의 승인 대기 스냅샷이 순번 13으로 저장돼 있습니다. 화면을 어떻게 맞출까요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="stale" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>순번 12를 다시 표시하고 승인 요청을 처음부터 진행합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="cancel" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>명시적 취소를 보내고 이 사고의 실행 상태를 종료합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="restore" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>저장 상태를 한 번 조회해 같은 사고의 순번 13을 표시합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+
+          <button type="button" class="quiz-check-btn" onclick="checkQuiz('quiz-module6')">답 확인</button>
+          <button type="button" class="quiz-reset-btn" onclick="resetQuiz('quiz-module6')">다시 풀기</button>
+        </div>
+        <p><a href="#module-1">1장으로 돌아가기</a></p>
+      </section>
+    </div>
+  </div>
+</section>

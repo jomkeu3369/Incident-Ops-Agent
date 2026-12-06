@@ -1,0 +1,229 @@
+<section class="module" id="module-3" style="background: var(--color-bg-warm)" aria-labelledby="module-3-title">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number" aria-hidden="true">03</span>
+      <h2 class="module-title" id="module-3-title"><span class="term" tabindex="0" data-definition="원문을 찾는 데 쓰는 목록입니다. 여기서는 로그나 운영 절차서의 제목과 청크 ID 등을 제공합니다.">색인</span>에서 근거 <span class="term" tabindex="0" data-definition="긴 로그나 운영 절차서를 나눈 조각입니다. 각 조각은 고유한 ID로 찾을 수 있습니다.">청크</span>까지</h2>
+      <p class="module-subtitle">Supervisor가 맡긴 조사에서 화면에 보이는 청크 ID와 근거가 어떻게 만들어지는지 따라갑니다.</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in" aria-labelledby="module-3-flow">
+        <h3 class="screen-heading" id="module-3-flow">후보 목록에서 필요한 원문 찾기</h3>
+        <p>기록 보관소에서는 먼저 목록을 훑고, 필요한 상자의 번호를 골라 원문을 꺼냅니다. 조사 워커의 <span class="term" tabindex="0" data-definition="문서 색인을 먼저 조회한 뒤, 필요한 조각의 본문만 골라 가져오는 검색 방식입니다.">DR-DCI</span>도 같은 순서로 움직입니다.</p>
+        <div class="step-cards">
+          <div class="step-card">
+            <div class="step-num" aria-hidden="true">1</div>
+            <div class="step-body">
+              <strong>색인 검색</strong>
+              <p>조사 워커가 Spring의 <span class="term" tabindex="0" data-definition="에이전트가 서버의 도구나 자료를 찾아 호출하는 데 쓰는 통신 규약입니다.">MCP</span> 도구 <code>searchCorpusIndex</code>로 로그와 운영 절차서의 후보 목록을 얻습니다. 로그 키워드에 적중한 후보가 적으면 해당 장애의 키워드 없는 로그 색인까지 조회합니다.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num" aria-hidden="true">2</div>
+            <div class="step-body">
+              <strong>후보 선택과 본문 인출</strong>
+              <p>기본 설정은 키워드 점수로 후보를 정렬합니다. <code>agentic</code> 모드에서는 모델이 허용된 후보 안에서 다음 청크를 고릅니다. 조사 워커는 <span class="term" tabindex="0" data-definition="한 조사에서 가져올 수 있는 청크 수의 한도입니다. 워커는 이 범위에서 후보를 읽습니다.">조회 상한</span> 안에서 <code>pullCorpusChunk</code>로 본문을 하나씩 가져옵니다.</p>
+            </div>
+          </div>
+          <div class="step-card">
+            <div class="step-num" aria-hidden="true">3</div>
+            <div class="step-body">
+              <strong>요약과 ID 전달</strong>
+              <p>읽기에 성공하면 <span class="term" tabindex="0" data-definition="원문에서 판단에 필요한 내용을 짧게 줄인 텍스트입니다. 청크 ID를 통해 원문을 다시 찾을 수 있습니다.">요약</span>과 청크 ID 등을 근거에 담습니다. 이후 단계는 이 요약을 바탕으로 판단합니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="module-3-pull">
+        <h3 class="screen-heading" id="module-3-pull">근거가 추가되는 지점</h3>
+        <p>검색 후보가 부족할 때는 목록을 넓힙니다. 각 후보가 근거로 기록되려면 별도의 본문 요청이 성공해야 합니다.</p>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/log_agent/services.py#L107-L115">services.py 107–115행 · 로그 색인 검색 범위 확장</a></p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Python</span>
+            <pre><code>        unexcluded_logs <span class="code-operator">=</span> [m <span class="code-keyword">for</span> cid, m <span class="code-operator">in</span> log_by_id<span class="code-operator">.</span>items() <span class="code-keyword">if</span> cid <span class="code-operator">not</span> <span class="code-operator">in</span> excluded]
+        <span class="code-keyword">if</span> len(unexcluded_logs) <span class="code-operator">&lt;</span><span class="code-operator">=</span> budget:
+            all_rows <span class="code-operator">=</span> <span class="code-keyword">await</span> crud<span class="code-operator">.</span>search_index(req<span class="code-operator">.</span>incidentCode, <span class="code-string">"</span><span class="code-string">LOG</span><span class="code-string">"</span>, <span class="code-keyword">None</span>)
+            tool_trace<span class="code-operator">.</span>append({<span class="code-string">"</span><span class="code-string">tool</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">searchCorpusIndex</span><span class="code-string">"</span>, <span class="code-string">"</span><span class="code-string">args</span><span class="code-string">"</span>: {<span class="code-string">"</span><span class="code-string">incidentCode</span><span class="code-string">"</span>: req<span class="code-operator">.</span>incidentCode, <span class="code-string">"</span><span class="code-string">corpusType</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">LOG</span><span class="code-string">"</span>, <span class="code-string">"</span><span class="code-string">keyword</span><span class="code-string">"</span>: <span class="code-keyword">None</span>}, <span class="code-string">"</span><span class="code-string">count</span><span class="code-string">"</span>: len(all_rows)})
+            <span class="code-keyword">for</span> row <span class="code-operator">in</span> all_rows:
+                cid <span class="code-operator">=</span> row<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">chunkId</span><span class="code-string">"</span>)
+                <span class="code-keyword">if</span> cid <span class="code-operator">and</span> cid <span class="code-operator">not</span> <span class="code-operator">in</span> log_by_id:
+                    log_by_id[str(cid)] <span class="code-operator">=</span> row
+        log_index <span class="code-operator">=</span> list(log_by_id<span class="code-operator">.</span>values())</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">한국어로 읽기</span>
+            <div class="translation-lines">
+              <p class="tl">제외 대상으로 지정된 ID를 빼고 로그 후보 수를 셉니다.</p>
+              <p class="tl">후보 수가 조회 상한 이하면 같은 장애의 로그 색인을 키워드 없이 요청합니다.</p>
+              <p class="tl">도구 기록에 확장 검색과 응답 행 수를 남깁니다.</p>
+              <p class="tl">돌아온 항목 중 ID가 있는 새 후보만 추가합니다.</p>
+              <p class="tl">합친 색인 항목을 다음 단계에서 사용할 목록으로 만듭니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/log_agent/services.py#L143-L153">services.py 143–153행 · 본문 요청과 근거 기록</a></p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Python</span>
+            <pre><code>        cid <span class="code-operator">=</span> str(meta[<span class="code-string">"</span><span class="code-string">chunkId</span><span class="code-string">"</span>])
+        <span class="code-keyword">try</span>:
+            chunk <span class="code-operator">=</span> <span class="code-keyword">await</span> crud<span class="code-operator">.</span>pull_chunk(req<span class="code-operator">.</span>incidentCode, cid)
+        <span class="code-keyword">except</span> BackendApiError <span class="code-keyword">as</span> exc:
+            tool_trace<span class="code-operator">.</span>append({<span class="code-string">"</span><span class="code-string">tool</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">pullCorpusChunk</span><span class="code-string">"</span>, <span class="code-string">"</span><span class="code-string">args</span><span class="code-string">"</span>: {<span class="code-string">"</span><span class="code-string">incidentCode</span><span class="code-string">"</span>: req<span class="code-operator">.</span>incidentCode, <span class="code-string">"</span><span class="code-string">chunkId</span><span class="code-string">"</span>: cid}, <span class="code-string">"</span><span class="code-string">ok</span><span class="code-string">"</span>: <span class="code-keyword">False</span>, <span class="code-string">"</span><span class="code-string">error</span><span class="code-string">"</span>: exc<span class="code-operator">.</span>message})
+            <span class="code-keyword">continue</span>
+
+        raw_content <span class="code-operator">=</span> str(chunk<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">content</span><span class="code-string">"</span>) <span class="code-operator">or</span> <span class="code-string">"</span><span class="code-string">"</span>)
+        corpus_type <span class="code-operator">=</span> str(chunk<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">corpusType</span><span class="code-string">"</span>) <span class="code-operator">or</span> meta<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">corpusType</span><span class="code-string">"</span>) <span class="code-operator">or</span> <span class="code-string">"</span><span class="code-string">LOG</span><span class="code-string">"</span>)
+        tool_trace<span class="code-operator">.</span>append({<span class="code-string">"</span><span class="code-string">tool</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">pullCorpusChunk</span><span class="code-string">"</span>, <span class="code-string">"</span><span class="code-string">args</span><span class="code-string">"</span>: {<span class="code-string">"</span><span class="code-string">incidentCode</span><span class="code-string">"</span>: req<span class="code-operator">.</span>incidentCode, <span class="code-string">"</span><span class="code-string">chunkId</span><span class="code-string">"</span>: cid}, <span class="code-string">"</span><span class="code-string">ok</span><span class="code-string">"</span>: <span class="code-keyword">True</span>, <span class="code-string">"</span><span class="code-string">chars</span><span class="code-string">"</span>: len(raw_content)})
+        evidence<span class="code-operator">.</span>append(EvidenceItem(chunkId<span class="code-operator">=</span>cid, corpusType<span class="code-operator">=</span>corpus_type, title<span class="code-operator">=</span>str(chunk<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">title</span><span class="code-string">"</span>) <span class="code-operator">or</span> meta<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">title</span><span class="code-string">"</span>) <span class="code-operator">or</span> cid), summary<span class="code-operator">=</span>_summarize_chunk(raw_content, min(max_chars, <span class="code-number">400</span>), preserve_newlines<span class="code-operator">=</span>(corpus_type <span class="code-operator">==</span> <span class="code-string">"</span><span class="code-string">RUNBOOK</span><span class="code-string">"</span>))))</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">한국어로 읽기</span>
+            <div class="translation-lines">
+              <p class="tl">후보의 청크 ID를 꺼내 본문 요청을 준비합니다.</p>
+              <p class="tl">장애 코드와 청크 ID를 보내 원문을 읽습니다.</p>
+              <p class="tl">읽기에 실패하면 오류를 기록하고 다음 후보로 넘어갑니다.</p>
+              <p class="tl">성공한 응답에서 본문과 자료 유형을 구합니다. 본문이 비어 있으면 빈 문자열로 처리합니다.</p>
+              <p class="tl">읽기 성공 여부와 가져온 본문의 글자 수를 기록합니다.</p>
+              <p class="tl">ID, 유형, 제목과 요약을 근거 목록에 추가합니다. 이 경로의 요약은 최대 400자이며, 운영 절차서의 줄바꿈을 보존합니다.</p>
+            </div>
+          </div>
+        </div>
+        <div class="callout callout-accent">
+          <div class="callout-content">
+            <strong class="callout-title">검색 성공 뒤에 본문 요청을 확인하세요</strong>
+            <p>색인에는 후보 수가 찍히고 본문 요청에는 읽기 성공 여부와 글자 수가 찍힙니다. 원인 분석에 쓸 내용이 필요하면 근거 항목의 요약까지 확인하세요.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="module-3-session">
+        <h3 class="screen-heading" id="module-3-session">연결을 재사용하는 범위는 조사 한 건</h3>
+        <p><span class="term" tabindex="0" data-definition="서버가 연결을 열어 둔 채 새 메시지를 순서대로 보내는 방식입니다.">SSE</span> 기반 MCP <span class="term" tabindex="0" data-definition="연결을 맺은 뒤 여러 요청을 이어서 처리하는 범위입니다. 이 코드에서는 조사 한 건이 끝날 때 세션을 닫습니다.">세션</span>으로 한 조사 안의 색인 검색과 본문 요청을 처리합니다. 여러 조사가 동시에 진행되면 조사마다 별도 세션을 두며, Spring은 조사 자격에 읽기만 허용합니다.</p>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/log_agent/routers.py#L76-L84">routers.py 76–84행 · 조사 동안 사용할 클라이언트</a></p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Python</span>
+            <pre><code><span class="code-keyword">async</span> <span class="code-keyword">def</span> <span class="code-function">_investigate</span>(
+    backend: BackendClient,
+    cfg: Settings,
+    req: LogInvestigationRequest,
+    <span class="code-operator">*</span>,
+    on_pull_start: Callable[[], Awaitable[<span class="code-keyword">None</span>]] <span class="code-operator">|</span> <span class="code-keyword">None</span> <span class="code-operator">=</span> <span class="code-keyword">None</span>,
+) <span class="code-operator">-</span><span class="code-operator">&gt;</span> LogInvestigationResponse:
+    <span class="code-keyword">async</span> <span class="code-keyword">with</span> backend<span class="code-operator">.</span>investigation_mcp() <span class="code-keyword">as</span> scoped_backend:
+        <span class="code-keyword">return</span> <span class="code-keyword">await</span> run_dr_dci_investigation(scoped_backend, cfg, req, on_pull_start<span class="code-operator">=</span>on_pull_start)</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">한국어로 읽기</span>
+            <div class="translation-lines">
+              <p class="tl">서버에 연결하는 클라이언트, 조사 설정과 요청을 받습니다.</p>
+              <p class="tl">본문 인출이 시작될 때 호출할 함수를 선택적으로 받습니다.</p>
+              <p class="tl"><code>async with</code>로 이번 조사에만 쓰는 클라이언트의 사용 범위를 엽니다.</p>
+              <p class="tl">그 클라이언트로 조사 전체를 수행하고 결과를 돌려줍니다.</p>
+            </div>
+          </div>
+        </div>
+
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/common/backend_client.py#L117-L125">backend_client.py 117–125행 · 조사별 세션과 정리</a></p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Python</span>
+            <pre><code>    @asynccontextmanager
+    <span class="code-keyword">async</span> <span class="code-keyword">def</span> <span class="code-function">investigation_mcp</span>(self) <span class="code-operator">-</span><span class="code-operator">&gt;</span> AsyncIterator[BackendClient]:
+        <span class="code-string">"""공유 클라이언트에서 조사 전용 MCP 수명을 분리한다."""</span>
+        scoped <span class="code-operator">=</span> copy(self)
+        scoped<span class="code-operator">.</span>_investigation_mcp <span class="code-operator">=</span> _InvestigationMcp(scoped<span class="code-operator">.</span>_connect_mcp)
+        <span class="code-keyword">try</span>:
+            <span class="code-keyword">yield</span> scoped
+        <span class="code-keyword">finally</span>:
+            <span class="code-keyword">await</span> scoped<span class="code-operator">.</span>_investigation_mcp<span class="code-operator">.</span>close()</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">한국어로 읽기</span>
+            <div class="translation-lines">
+              <p class="tl"><code>async with</code>로 연결 사용과 정리를 묶을 수 있게 합니다.</p>
+              <p class="tl">공유 클라이언트를 복사하고 그 복사본에 이번 조사만의 세션 관리 객체를 붙입니다.</p>
+              <p class="tl">조사 코드가 복사본을 쓰도록 건넵니다.</p>
+              <p class="tl">정상 완료와 예외 모두에서 이번 조사의 연결을 닫습니다.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="module-3-chart">
+        <h3 class="screen-heading" id="module-3-chart">완료 시간과 미수신율 함께 읽기</h3>
+        <p>완료 <span class="term" tabindex="0" data-definition="응답을 끝까지 받은 표본을 시간순으로 놓았을 때, 약 99%가 이 시간 안에 완료되는 지점입니다.">p99</span>는 응답을 끝까지 받은 요청으로 계산합니다. <span class="term" tabindex="0" data-definition="부하 시험에서 사용자 한 명의 동작을 흉내 내는 단위입니다. VU 수는 시험에서 설정한 가상 사용자 수입니다.">VU</span>가 달라지면 완료 표본과 미수신율도 함께 확인합니다.</p>
+        <figure>
+          <img src="assets/mcp-reuse.png" width="2640" height="1008" alt="MCP 세션 재사용 적용 전후 부하 시험 비교. Caddy 200 VU에서 미수신율 35.74%에서 6.50%로 감소, 50 VU에서 0%에서 5.11%로 증가." loading="lazy">
+          <figcaption>저장소의 MCP 세션 재사용 부하 시험 결과</figcaption>
+        </figure>
+        <div class="callout callout-info">
+          <div class="callout-content">
+            <strong class="callout-title">25 VU 추적에서 요청당 세션 중앙값은 43개에서 4개로 줄었습니다</strong>
+            <p>같은 비교에서 도구 호출 중앙값은 양쪽 모두 43회였습니다. 집계 단위는 AG-UI 요청 한 건이며, 요청 하나에 여러 조사 위임이 포함될 수 있습니다.</p>
+          </div>
+        </div>
+        <p>Caddy 시험의 미수신율은 200 VU에서 35.74%에서 6.50%로 낮아졌고, 50 VU에서는 0%에서 5.11%로 높아졌습니다. 이 수치는 해당 부하 조건의 측정 결과입니다.</p>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="module-3-interview">
+        <h3 class="screen-heading" id="module-3-interview">면접 연습</h3>
+        <p>조사당 세션을 재사용하도록 바꾼 뒤 완료 p99가 낮아졌습니다. 변경의 효과와 한계를 팀에 어떻게 설명하시겠어요?</p>
+        <details>
+          <summary>답변 예시 보기</summary>
+          <p>한 조사 안에서 세션을 공유해 여러 도구 호출의 연결 비용을 줄입니다. 동시 조사는 별도 세션을 쓰며 각 조사가 끝날 때 정리합니다.</p>
+          <p>같은 부하 조건의 도구 호출 수와 세션 수를 비교해 연결 비용이 줄었는지 확인합니다. 완료 p99는 완료한 요청의 지표이므로, 전체 요청의 개선 여부를 설명할 때는 미수신율도 같이 제시합니다.</p>
+        </details>
+        <p>다음 장에서는 수집한 근거를 바탕으로 롤백 후보와 작업 창을 어떻게 검토하는지 살펴봅니다.</p>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="module-3-quiz">
+        <h3 class="screen-heading" id="module-3-quiz">상황별 확인 문제</h3>
+        <div class="quiz-container" id="quiz-module3">
+          <div class="quiz-question-block" data-correct="b"
+               data-explanation-right="색인 적중은 읽을 후보가 있다는 뜻입니다. pullCorpusChunk의 성공 여부와 요약을 보면 실제로 어떤 내용을 확보했는지 알 수 있습니다."
+               data-explanation-wrong="검색 결과 수는 후보를 센 값입니다. 후보 하나를 근거로 인용하려면 본문 요청과 결과의 요약을 확인해야 합니다.">
+            <h4 class="quiz-question">1. 타임아웃 키워드로 후보 일곱 개를 찾았습니다. 그중 하나를 원인 분석에 쓰기 전에 무엇을 확인하시겠어요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="a" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>색인에 나온 첫 항목의 제목이 증상과 비슷한지 봅니다.</span></button>
+              <button type="button" class="quiz-option" data-value="b" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>그 ID의 본문 읽기 성공 여부와 근거 요약을 확인합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="c" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>후보 일곱 개를 모두 확보한 근거로 보고 판단을 시작합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="c"
+               data-explanation-right="세션의 범위는 조사 한 건입니다. 먼저 끝난 조사가 자기 세션을 닫아도 다른 조사는 자기 세션으로 계속 진행합니다."
+               data-explanation-wrong="조사마다 클라이언트 복사본에 세션 관리 객체를 새로 붙입니다. 정리 코드는 이번 조사에 속한 세션을 닫습니다.">
+            <h4 class="quiz-question">2. 오전에 두 장애 조사가 겹쳤습니다. 하나가 먼저 끝났을 때 아직 진행 중인 조사의 연결은 어떻게 되나요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="a" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>두 조사가 한 세션을 쓰므로 진행 중인 조사도 재연결합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="b" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>먼저 끝난 조사도 나머지 조사가 끝날 때까지 연결을 열어 둡니다.</span></button>
+              <button type="button" class="quiz-option" data-value="c" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>완료된 조사의 세션이 닫히고, 진행 중인 조사는 자체 세션으로 이어갑니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+
+          <div class="quiz-question-block" data-correct="a"
+               data-explanation-right="완료 표본의 지연과 끝까지 받지 못한 요청의 비율을 함께 알려야 이 부하 조건의 결과를 설명할 수 있습니다."
+               data-explanation-wrong="미수신 요청은 완료 p99의 계산에서 빠집니다. 같은 부하에서 지연과 미수신율이 각각 어떻게 달라졌는지 확인하세요.">
+            <h4 class="quiz-question">3. 같은 부하 시험에서 적용 후 완료 p99가 낮아졌는데 미수신율이 올랐습니다. 결과를 어떻게 전달하시겠어요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="a" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>완료 표본의 p99가 낮아졌고 미수신율이 올랐다는 두 결과를 같은 부하 조건과 함께 제시합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="b" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>p99가 낮아졌으므로 전체 요청이 더 안정적으로 끝났다고 보고합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="c" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>미수신율 상승을 근거로 완료된 요청의 지연도 길어졌다고 보고합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+
+          <button type="button" class="quiz-check-btn" onclick="checkQuiz('quiz-module3')">답 확인</button>
+          <button type="button" class="quiz-reset-btn" onclick="resetQuiz('quiz-module3')">다시 풀기</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</section>

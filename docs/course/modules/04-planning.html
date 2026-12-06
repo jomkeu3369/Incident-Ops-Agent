@@ -1,0 +1,177 @@
+<section class="module" id="module-4" style="background: var(--color-bg-warm)" aria-labelledby="module-4-title">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <span class="module-number">04</span>
+      <h2 class="module-title" id="module-4-title"><span class="term" data-definition="문제가 생긴 배포를 되돌려 서비스를 앞서 배포한 버전으로 돌리는 작업입니다.">롤백</span> 후보와 작업 창</h2>
+      <p class="module-subtitle">이전 버전의 <span class="term" data-definition="전체 요청 중 중계 서버가 뒤쪽 서버에서 유효한 응답을 받지 못해 HTTP 502 오류로 응답한 요청의 비율입니다.">502 비율</span>이 낮으면 승인 요청을 만들 수 있을까요?</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in" aria-labelledby="planning-inputs-title">
+        <h3 class="screen-heading" id="planning-inputs-title">복구 워커가 확인하는 세 가지</h3>
+        <p>복구 워커는 조사 워커가 모은 근거에 <span class="term" data-definition="다른 서비스에 정해진 형식으로 정보를 요청하고 응답을 받는 접점입니다.">외부 API</span>의 관측값을 더합니다.</p>
+        <div class="pattern-cards">
+          <article class="pattern-card">
+            <h4 class="pattern-title"><span class="term" data-definition="이 장에서는 서비스의 배포 이력을 조회하는 곳입니다.">GitHub</span></h4>
+            <p class="pattern-desc">어떤 버전으로 되돌릴 수 있는지 배포 이력을 가져옵니다.</p>
+          </article>
+          <article class="pattern-card">
+            <h4 class="pattern-title"><span class="term" data-definition="서비스 상태를 숫자와 그래프로 보는 도구입니다. 여기서는 502 오류 비율을 조회합니다.">Grafana</span></h4>
+            <p class="pattern-desc">후보 버전의 502 비율을 확인합니다.</p>
+          </article>
+          <article class="pattern-card">
+            <h4 class="pattern-title">Calendar</h4>
+            <p class="pattern-desc"><span class="term" data-definition="운영 정책상 배포나 롤백 같은 변경을 할 수 없는 시간 구간입니다.">변경 금지 창</span>을 가져옵니다.</p>
+          </article>
+        </div>
+        <div class="pattern-cards">
+          <article class="pattern-card">
+            <h4 class="pattern-title">후보와 시간 계산</h4>
+            <p class="pattern-desc"><code>planner_math</code>는 <span class="term" data-definition="같은 입력을 주면 같은 결과가 나오는 계산입니다. 수치와 시간으로 선택 과정을 다시 확인할 수 있습니다.">결정적 계산</span>으로 롤백 후보와 작업 창을 고릅니다.</p>
+          </article>
+          <article class="pattern-card">
+            <h4 class="pattern-title">제안의 근거 판정</h4>
+            <p class="pattern-desc"><span class="term" data-definition="관측한 근거와 운영 절차를 읽고, 제안한 조치를 채택할 만큼 근거가 있는지 판정하는 인터페이스입니다.">EvidenceJudge</span>는 수집한 근거와 <span class="term" data-definition="장애 대응 때 확인할 조건과 수행할 절차를 기록한 운영 문서입니다.">런북</span>을 바탕으로 그 후보를 채택할 근거가 있는지 판정합니다.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="planning-window-title">
+        <h3 class="screen-heading" id="planning-window-title">연속 5분이 들어가는 첫 구간</h3>
+        <p>엘리베이터 점검을 예약할 때처럼, 이용이 제한된 시간부터 빼고 필요한 길이의 빈 구간을 찾습니다.</p>
+        <figure>
+          <figcaption>교육용 예시 · 허용 범위 14:28–14:50 · 필요한 작업 시간 5분</figcaption>
+          <div class="pattern-cards">
+            <div class="pattern-card" style="border-top: 3px solid var(--color-accent-muted)">
+              <h4 class="pattern-title">14:28–14:30</h4>
+              <p class="pattern-desc">첫 가용 구간은 2분입니다. 5분 작업을 담을 수 없습니다.</p>
+            </div>
+            <div class="pattern-card" style="border-top: 3px solid var(--color-error)">
+              <h4 class="pattern-title">14:30–14:40</h4>
+              <p class="pattern-desc">변경 금지 시간입니다. 초안 14:28–14:33과 3분 겹칩니다.</p>
+            </div>
+            <div class="pattern-card" style="border-top: 3px solid var(--color-success)">
+              <h4 class="pattern-title">14:40–14:50</h4>
+              <p class="pattern-desc">다음 가용 구간은 10분입니다. 앞의 5분인 <strong>14:40–14:45</strong>를 선택합니다.</p>
+            </div>
+          </div>
+        </figure>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Python</span>
+            <pre><code>    draft <span class="code-operator">=</span> TimeWindow(start_dt, start_dt <span class="code-operator">+</span> duration)
+    <span class="code-keyword">if</span> <span class="code-operator">not</span> any(_overlaps(draft, f) <span class="code-keyword">for</span> f <span class="code-operator">in</span> freezes):
+        <span class="code-keyword">return</span> WorkWindowDecision(selected_window<span class="code-operator">=</span>draft, previous_window<span class="code-operator">=</span><span class="code-keyword">None</span>, replanned<span class="code-operator">=</span><span class="code-keyword">False</span>, reason<span class="code-operator">=</span><span class="code-keyword">None</span>, remaining_gaps<span class="code-operator">=</span>gaps)
+
+    <span class="code-comment"># 초안 작업 창이 변경 금지 구간과 겹치면 가용 시간대에서 가장 이른 슬롯으로 재계획한다</span>
+    <span class="code-keyword">for</span> gap <span class="code-operator">in</span> gaps:
+        <span class="code-keyword">if</span> gap<span class="code-operator">.</span>end <span class="code-operator">-</span> gap<span class="code-operator">.</span>start <span class="code-operator">&gt;</span><span class="code-operator">=</span> duration:
+            <span class="code-keyword">return</span> WorkWindowDecision(selected_window<span class="code-operator">=</span>TimeWindow(gap<span class="code-operator">.</span>start, gap<span class="code-operator">.</span>start <span class="code-operator">+</span> duration), previous_window<span class="code-operator">=</span>draft, replanned<span class="code-operator">=</span><span class="code-keyword">True</span>, reason<span class="code-operator">=</span><span class="code-string">"</span><span class="code-string">변경 금지 시간과 겹칩니다.</span><span class="code-string">"</span>, remaining_gaps<span class="code-operator">=</span>gaps)
+
+    <span class="code-keyword">return</span> WorkWindowDecision(selected_window<span class="code-operator">=</span><span class="code-keyword">None</span>, previous_window<span class="code-operator">=</span>draft, replanned<span class="code-operator">=</span><span class="code-keyword">True</span>, reason<span class="code-operator">=</span><span class="code-string">"</span><span class="code-string">허용 범위 내에 변경 금지 시간과 겹치지 않는 작업 창이 없습니다.</span><span class="code-string">"</span>, remaining_gaps<span class="code-operator">=</span>gaps)</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">코드 읽기</span>
+            <div class="translation-lines">
+              <p class="tl"><strong>127줄</strong> 시작 시각에 작업 길이를 더해 14:28–14:33 초안을 만듭니다.</p>
+              <p class="tl"><strong>128–129줄</strong> 금지 시간과 겹치지 않는 초안은 그대로 선택합니다.</p>
+              <p class="tl"><strong>131–133줄</strong> 초안이 겹치면 가용 구간을 차례대로 읽습니다. <code>gap.end - gap.start</code>가 5분 이상인 첫 구간을 찾습니다.</p>
+              <p class="tl"><strong>134줄</strong> 그 구간의 시작 시각으로 작업 창을 다시 잡고, 기존 초안을 함께 기록합니다.</p>
+              <p class="tl"><strong>136줄</strong> 조건을 충족한 구간이 없으면 <code>selected_window=None</code>을 반환합니다.</p>
+            </div>
+          </div>
+        </div>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/common/planner_math.py#L127-L136">planner_math.py 127–136줄</a></p>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="planning-judge-title">
+        <h3 class="screen-heading" id="planning-judge-title">근거가 롤백 제안을 뒷받침하는가</h3>
+        <p>복구 워커는 제안한 조치, 런북, 관측 근거, 502 비율의 상한값을 판정기에 전달합니다.</p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Python</span>
+            <pre><code>        verdict <span class="code-operator">=</span> <span class="code-keyword">await</span> decisions<span class="code-operator">.</span>judge_plan_evidence(
+            proposed_action<span class="code-operator">=</span>proposed_action,
+            runbook<span class="code-operator">=</span>runbook_text,
+            evidence<span class="code-operator">=</span>evidence_text,
+            max_error_rate_percent<span class="code-operator">=</span>req<span class="code-operator">.</span>max502RatePercent,
+        )</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">코드 읽기</span>
+            <div class="translation-lines">
+              <p class="tl"><strong>185–186줄</strong> 후보로 선택한 조치를 판정기에 전달하고 결과를 기다립니다.</p>
+              <p class="tl"><strong>187–188줄</strong> 런북 조건에 비춰 관측 근거를 읽을 수 있도록 두 자료를 함께 넘깁니다.</p>
+              <p class="tl"><strong>189–190줄</strong> 요청에 지정된 502 비율 상한을 판정 기준으로 함께 전달합니다.</p>
+            </div>
+          </div>
+        </div>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/remediation_agent/services.py#L185-L190">services.py 185–190줄</a></p>
+        <div class="pattern-cards">
+          <article class="pattern-card" style="border-top: 3px solid var(--color-success)">
+            <h4 class="pattern-title">근거가 뒷받침함</h4>
+            <p class="pattern-desc"><code>SUPPORTED</code>이면 롤백 제안을 승인에 올릴 계획으로 준비합니다.</p>
+          </article>
+          <article class="pattern-card" style="border-top: 3px solid var(--color-accent-muted)">
+            <h4 class="pattern-title">추가 근거 필요</h4>
+            <p class="pattern-desc"><code>NEED_MORE_EVIDENCE</code>이면 범위 내에서 추가로 로그를 조회할 수 있도록 상태를 돌려줍니다.</p>
+          </article>
+          <article class="pattern-card" style="border-top: 3px solid var(--color-error)">
+            <h4 class="pattern-title">근거와 충돌함</h4>
+            <p class="pattern-desc"><code>CONTRADICTED</code>이면 <code>actionCommand=None</code>으로 롤백 명령을 제거하고 원인 점검 계획으로 수정합니다.</p>
+          </article>
+          <article class="pattern-card">
+            <h4 class="pattern-title">판정 불가</h4>
+            <p class="pattern-desc"><code>UNDECIDABLE</code>이면 계획을 보류합니다. 기본 판정 경로인 Decisions API가 오류를 반환할 때도 적용하는 <span class="term" data-definition="실패로 필요한 확인을 끝내지 못했을 때 다음 단계로 진행하지 않는 방식입니다.">fail-closed</span> 동작입니다.</p>
+          </article>
+        </div>
+        <p><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/remediation_agent/services.py#L209-L219">services.py 209–219줄 · 추가 조회, 명령 제거, 보류 분기</a></p>
+        <div class="callout callout-accent">
+          <div class="callout-content">
+            <strong class="callout-title">막힌 이유에서 조사 시작점 찾기</strong>
+            <p>작업 창이 없거나 외부 조회가 실패해도 계획을 보류합니다. 시각이 이상하면 달력 입력과 시간 계산부터, 제안이 보류된 이유가 판정이라면 전달한 근거와 판정 결과부터 확인하세요.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in" aria-labelledby="planning-quiz-title">
+        <h3 class="screen-heading" id="planning-quiz-title">복구 계획 검토 연습</h3>
+        <div class="quiz-container" id="quiz-module4">
+          <div class="quiz-question-block" data-correct="window-too-short" data-explanation-right="두 가용 구간은 각각 4분과 3분입니다. 연속으로 6분을 확보할 수 없어 선택된 작업 창이 없습니다." data-explanation-wrong="가용 시간이 합계로는 7분이지만, 코드가 검사하는 값은 개별 구간의 길이입니다. 두 구간 사이에는 변경 금지 시간이 있습니다.">
+            <h4 class="quiz-question">허용 범위가 09:00–09:14이고 09:04–09:11에 변경이 금지됩니다. 6분짜리 작업의 결과는 무엇인가요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="window-after-freeze" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>09:11–09:17로 옮깁니다.</span></button>
+              <button type="button" class="quiz-option" data-value="window-too-short" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>연속 6분을 확보할 수 없어 작업 창 선택을 보류합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="window-split" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>금지 시간 앞에서 4분, 뒤에서 2분을 사용합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+          <div class="quiz-question-block" data-correct="need-logs" data-explanation-right="후보가 수치 기준을 충족해도 원인 판단에 필요한 기록이 빠질 수 있습니다. 추가 조회 상태를 반환해 그 근거를 보강합니다." data-explanation-wrong="후보 비율과 시간 창은 확보했습니다. 빠진 기록 때문에 증거가 부족하다는 판정을 받았으므로 다음 단계는 범위 내 추가 조회입니다.">
+            <h4 class="quiz-question">후보 버전과 시간 창은 확보했습니다. 장애가 배포 후에 시작했는지 보여 줄 기록이 없어서 판정기가 추가 근거를 요청하면 어떻게 하나요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="send-approval" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>후보의 502 비율을 근거로 바로 승인을 요청합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="move-window" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>더 늦은 시간으로 한 번 더 재계획합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="need-logs" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>계획 확정을 미루고 관련 기록을 더 찾습니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+          <div class="quiz-question-block" data-correct="judge-blocked" data-explanation-right="기본 판정 경로의 오류는 UNDECIDABLE을 반환합니다. 복구 워커가 BLOCKED 상태로 돌려줘 운영자가 직접 확인할 수 있게 합니다." data-explanation-wrong="판정 API 오류는 근거에 대한 결론을 제공하지 못한 상황입니다. 명령을 제거하는 수정 계획은 판정 결과가 CONTRADICTED일 때 만들어집니다.">
+            <h4 class="quiz-question">계산을 마쳤지만 기본 판정 API에서 응답 오류가 발생했습니다. 복구 워커는 어떤 상태를 반환하나요?</h4>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="judge-blocked" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>판정 불가로 보류합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="judge-contradicted" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>근거가 충돌한다고 판단해서 롤백 명령을 제거한 수정 계획을 만듭니다.</span></button>
+              <button type="button" class="quiz-option" data-value="judge-supported" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>후보와 시간 창 계산이 끝났으므로 기존 롤백 계획을 준비합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+          <button type="button" class="quiz-check-btn" onclick="checkQuiz('quiz-module4')">답안 확인</button>
+          <button type="button" class="quiz-reset-btn" onclick="resetQuiz('quiz-module4')">다시 풀기</button>
+        </div>
+        <details class="callout callout-info">
+          <summary>면접 연습 · 롤백 후보의 502 비율이 낮아도 계획을 수정하는 경우를 설명해 보세요.</summary>
+          <p>후보 버전의 502 비율이 낮고 작업 창이 있어도, 배포 전부터 같은 오류가 발생했다는 근거가 롤백 조건과 충돌한다면 판정기는 <code>CONTRADICTED</code>를 반환할 수 있습니다. 이때 복구 워커는 명령을 제거하고 배포 전 오류와 데이터베이스 상태를 점검하는 계획으로 수정합니다.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,174 @@
+<section class="module" id="module-1" aria-labelledby="module-1-title">
+  <div class="module-content">
+    <header class="module-header animate-in">
+      <h1 class="module-title" id="module-1-title">계획 요청을 누르면</h1>
+      <p class="module-subtitle">결제 <span class="term" tabindex="0" data-definition="프로그램끼리 요청과 결과를 주고받는 접점입니다. 결제 API는 결제 기능에 요청을 보낼 때 쓰는 접점입니다.">API</span>에서 <span class="term" tabindex="0" data-definition="중간 서버가 뒤쪽 서버에서 유효한 응답을 받지 못했을 때 돌려주는 오류 코드입니다.">502</span> 오류가 급증했습니다. 운영 화면에서 복구 계획을 요청하는 순간부터 따라가 봅니다.</p>
+    </header>
+
+    <div class="module-body">
+      <section class="screen animate-in">
+        <h2 class="screen-heading">복구 조건과 작업 시간을 입력합니다</h2>
+        <figure class="course-screenshot">
+          <a href="assets/incident-workspace.png"><img src="assets/incident-workspace.png" width="1480" height="950" alt="복구 조건과 장애 시각을 입력하고 계획 요청을 누르기 직전의 Incident-Ops-Agent 화면"></a>
+          <figcaption>Phase 9 시연의 계획 요청 직전 화면입니다. 이미지를 누르면 원본 크기로 열립니다.</figcaption>
+        </figure>
+        <blockquote>이전 버전의 502 비율이 1% 미만이면 <span class="term" data-definition="배포한 변경을 되돌려 이전 버전으로 복귀하는 조치입니다.">롤백</span>을 제안하고 14:28~14:50 사이에서 5분 작업 창을 찾아줘.</blockquote>
+        <p><strong>운영자의 승인을 받아야 복구 실행 단계가 시작됩니다.</strong> 이 프로젝트는 복구 실행을 <span class="term" data-definition="운영 서비스를 바꾸지 않고 정해진 결과를 만들어 흐름을 실험하는 방식입니다.">시뮬레이션</span>하고 결과를 <span class="term" data-definition="승인 결정과 실행 결과를 저장하는 서버 기록입니다.">원장</span>에 기록합니다.</p>
+        <nav class="chapter-jumps" aria-label="실행 흐름 바로가기">
+          <a href="#module-2">조사 위임</a><a href="#module-3">근거 인출</a><a href="#module-4">계획 판정</a><a href="#module-5">승인·복구</a><a href="#module-6">중단·재개</a>
+        </nav>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">한 장애에 여러 번 계획을 요청할 수 있습니다</h2>
+        <p>접수표에 사건 번호, 대화 번호, 이번 접수 번호가 따로 있듯 브라우저도 세 값을 따로 보냅니다. 같은 장애의 같은 대화에서 조건을 바꿔 새로 요청하면 이번 실행 ID가 바뀝니다.</p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">브라우저 코드</span>
+            <pre><code>      <span class="code-keyword">const</span> outcome <span class="code-operator">=</span> <span class="code-keyword">await</span> runAgUiRequest({
+        url<span class="code-operator">:</span> <span class="code-keyword">resolveAgUiUrl</span>(mode),
+        threadId<span class="code-operator">:</span> <span class="code-keyword">tid</span>,
+        runId,
+        userMessage<span class="code-operator">:</span> { id<span class="code-operator">:</span> <span class="code-keyword">runId</span>, content<span class="code-operator">:</span> <span class="code-keyword">trimmed</span> },
+        forwardedProps<span class="code-operator">:</span> {
+          incidentCode<span class="code-operator">:</span> <span class="code-keyword">incident.incidentCode</span>,
+          incidentStartedAt<span class="code-operator">:</span> <span class="code-keyword">request.incidentStartedAt</span>,
+          ...(resume <span class="code-operator">?</span> { resume<span class="code-operator">:</span> <span class="code-keyword">true</span>, resumeRunId<span class="code-operator">:</span> <span class="code-keyword">request.runId</span> } <span class="code-operator">:</span> {}),
+          lastEventSeq,
+        },</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">요청에 담기는 값</span>
+            <div class="translation-lines">
+              <p class="tl">실행 모드에 맞는 요청 주소를 고릅니다.</p>
+              <p class="tl"><span class="term" tabindex="0" data-definition="같은 대화에서 이어진 요청들을 묶는 식별자입니다."><code>threadId</code></span>는 대화, <span class="term" tabindex="0" data-definition="에이전트의 개별 실행을 추적하는 식별자입니다. 여기서 실행은 계획을 만들기 위한 에이전트 작업도 포함합니다."><code>runId</code></span>는 이번 에이전트 실행을 가리킵니다.</p>
+              <p class="tl">입력 문장과 함께 <code>incidentCode</code>로 대상 장애를, <code>incidentStartedAt</code>으로 장애 시작 시각을 전달합니다.</p>
+              <p class="tl">이어서 볼 때는 이전 실행 ID를 보내고, <code>lastEventSeq</code>로 마지막으로 본 이벤트 순번을 알려줍니다.</p>
+              <p class="tl"><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/frontend/app/workspace.tsx#L331">workspace.tsx 331–341행</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">요청 주소가 도착할 서비스를 결정합니다</h2>
+        <p><span class="term" tabindex="0" data-definition="요청 주소를 보고 내부 서비스로 전달하는 게이트웨이입니다.">Caddy</span>는 <code>/api/ag-ui*</code> 요청을 <span class="term" tabindex="0" data-definition="조사와 복구 계획 작업을 조율하고 브라우저에 진행 이벤트를 보내는 서비스입니다.">Supervisor</span>로 전달합니다. 나머지 <code>/api/*</code>는 <span class="term" tabindex="0" data-definition="이 프로젝트에서 장애 기록, 계획, 승인 상태 조회를 맡는 Java 서버입니다.">Spring</span>으로 보냅니다.</p>
+        <div class="flow-animation" data-steps='[
+          {"highlight":"flow-actor-1","label":"운영자가 요청을 제출합니다. 브라우저가 운영자 문장과 장애·대화·실행 ID를 보냅니다.","packet":true,"from":"actor-1","to":"actor-2"},
+          {"highlight":"flow-actor-2","label":"Caddy가 /api/ag-ui 경로를 보고 요청을 Supervisor로 전달합니다.","packet":true,"from":"actor-2","to":"actor-3"},
+          {"highlight":"flow-actor-3","label":"Supervisor가 열린 응답에 첫 진행 이벤트를 씁니다.","packet":true,"from":"actor-3","to":"actor-2"},
+          {"highlight":"flow-actor-1","label":"첫 이벤트가 브라우저에 도착합니다. 이어지는 이벤트도 같은 요청의 응답으로 도착합니다.","packet":true,"from":"actor-2","to":"actor-1"}
+        ]'>
+          <div class="flow-actors">
+            <div class="flow-actor" id="flow-actor-1"><div class="flow-actor-icon" aria-hidden="true">▣</div><span>브라우저</span></div>
+            <div class="flow-actor" id="flow-actor-2"><div class="flow-actor-icon" aria-hidden="true">⇄</div><span>Caddy</span></div>
+            <div class="flow-actor" id="flow-actor-3"><div class="flow-actor-icon" aria-hidden="true">☷</div><span>Supervisor</span></div>
+          </div>
+          <div class="flow-packet" id="flow-packet" aria-hidden="true"></div>
+          <div class="flow-step-label" id="flow-label" aria-live="polite">다음 단계를 눌러 요청이 어디로 가는지 확인해 보세요.</div>
+          <div class="flow-controls">
+            <button type="button" class="btn flow-next-btn">다음 단계</button>
+            <button type="button" class="btn flow-reset-btn">처음부터</button>
+            <span class="flow-progress"></span>
+          </div>
+        </div>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Caddy 설정</span>
+            <pre><code>    <span class="code-keyword">handle</span> /api/ag-ui* {
+        <span class="code-keyword">reverse_proxy</span> supervisor-agent:8000 {
+            flush_interval -1
+        }
+    }</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">전달 규칙</span>
+            <div class="translation-lines">
+              <p class="tl">주소가 <code>/api/ag-ui</code>로 시작하면 <code>supervisor-agent:8000</code>에 전달합니다.</p>
+              <p class="tl"><code>flush_interval -1</code>은 응답 조각을 받는 대로 브라우저로 내보내도록 설정합니다.</p>
+              <p class="tl"><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/infra/Caddyfile#L2">Caddyfile 2–6행</a></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">한 요청의 응답에 진행 이벤트가 계속 도착합니다</h2>
+        <p><span class="term" tabindex="0" data-definition="화면과 에이전트가 교환하는 요청과 이벤트의 형식을 정한 규약입니다.">AG-UI</span>는 화면이 해석할 요청과 이벤트의 형식을 정합니다. <span class="term" tabindex="0" data-definition="Server-Sent Events의 약자입니다. 서버가 열린 HTTP 응답에 이벤트를 차례로 써서 브라우저에 전달하는 방식입니다.">SSE</span>는 그 이벤트를 전달하는 방식입니다. 화면은 <span class="term" tabindex="0" data-definition="서버가 특정 시점의 실행 상태를 한 묶음으로 보낸 값입니다.">스냅샷</span>을 받으면 계획과 상태를 <span class="term" tabindex="0" data-definition="프로그램이 가진 값을 사용자가 볼 수 있는 화면으로 표시하는 작업입니다.">렌더링</span>할 수 있습니다.</p>
+        <div class="translation-block">
+          <div class="translation-code">
+            <span class="translation-label">Supervisor 코드</span>
+            <pre><code>@router<span class="code-operator">.</span>post(<span class="code-string">"</span><span class="code-string">"</span>)
+<span class="code-keyword">async</span> <span class="code-keyword">def</span> <span class="code-function">run_ag_ui</span>(run_input: RunAgentInput, request: Request, operator_id: str <span class="code-operator">=</span> Depends(get_operator_id), service: SupervisorService <span class="code-operator">=</span> Depends(get_supervisor_service)) <span class="code-operator">-</span><span class="code-operator">&gt;</span> ClosingStreamingResponse:
+    <span class="code-string">"""AG-UI 표준 SSE 엔드포인트 (계획 요청 · 승인/반려 · 새로고침 복원)."""</span>
+    props <span class="code-operator">=</span> service<span class="code-operator">.</span>parse_forwarded_props(run_input)
+    decided <span class="code-operator">=</span> <span class="code-keyword">await</span> service<span class="code-operator">.</span>prepare_approval_decision(props, operator_id, run_input<span class="code-operator">.</span>thread_id)
+    stream <span class="code-operator">=</span> service<span class="code-operator">.</span>stream_ag_ui(run_input, props, operator_id, decided, request<span class="code-operator">.</span>headers<span class="code-operator">.</span>get(<span class="code-string">"</span><span class="code-string">accept</span><span class="code-string">"</span>))
+    <span class="code-keyword">return</span> ClosingStreamingResponse(stream, media_type<span class="code-operator">=</span><span class="code-string">"</span><span class="code-string">text/event-stream</span><span class="code-string">"</span>, headers<span class="code-operator">=</span>{<span class="code-string">"</span><span class="code-string">Cache-Control</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">no-cache</span><span class="code-string">"</span>, <span class="code-string">"</span><span class="code-string">X-Accel-Buffering</span><span class="code-string">"</span>: <span class="code-string">"</span><span class="code-string">no</span><span class="code-string">"</span>})</code></pre>
+          </div>
+          <div class="translation-english">
+            <span class="translation-label">응답이 열리기까지</span>
+            <div class="translation-lines">
+              <p class="tl">Supervisor는 본문을 담은 <span class="term" tabindex="0" data-definition="요청 본문으로 데이터를 보내 서버에 작업을 요청할 때 쓰는 HTTP 요청 방식입니다.">POST</span> 요청을 받습니다.</p>
+              <p class="tl">장애 코드처럼 화면이 보낸 추가 정보를 읽고, 요청에 담긴 승인·반려 결정을 처리할 준비를 합니다.</p>
+              <p class="tl">이벤트를 보내기 시작하고 응답 형식을 <code>text/event-stream</code>으로 표시합니다.</p>
+              <p class="tl"><a href="https://github.com/jomkeu3369/Incident-Ops-Agent/blob/0d3bd48b7cea232c4ad21b6253b690d1495f6077/agent/src/supervisor/routers.py#L52">routers.py 52–58행</a></p>
+            </div>
+          </div>
+        </div>
+        <div class="callout callout-info">
+          <div class="callout-content">
+            <strong class="callout-title">화면이 멈춘 지점을 찾는 순서</strong>
+            <p>브라우저 개발자 도구에서 <code>POST /api/ag-ui</code>가 보이지 않으면 제출 동작과 입력을 확인하세요. 응답이 열렸는데 스냅샷이 보이지 않으면 마지막으로 도착한 이벤트와 Supervisor의 실행 기록을 대조하세요.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="screen animate-in">
+        <h2 class="screen-heading">요청 기록과 화면 상태를 대조해 봅니다</h2>
+        <div class="quiz-container" id="quiz-module1">
+          <div class="quiz-question-block" data-correct="option-b"
+               data-explanation-right="같은 장애와 대화를 이어가므로 두 값은 유지됩니다. 수정된 조건으로 계획을 다시 만들 때는 새 실행 ID로 결과를 추적합니다."
+               data-explanation-wrong="장애와 대화는 그대로 두고 계획 생성을 새로 시작했습니다. 세 식별자 중 이번 작업을 구분하는 값을 확인해 보세요.">
+            <h3 class="quiz-question">같은 결제 장애의 같은 대화에서 작업 시간을 바꿔 새 계획을 요청했습니다. 어떤 값이 달라져야 할까요?</h3>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="option-a" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>대화 ID만 새 값으로 보냅니다.</span></button>
+              <button type="button" class="quiz-option" data-value="option-b" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>실행 ID만 새 값으로 보냅니다.</span></button>
+              <button type="button" class="quiz-option" data-value="option-c" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>장애 코드와 실행 ID를 새 값으로 보냅니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+          <div class="quiz-question-block" data-correct="option-c"
+               data-explanation-right="첫 진행 이벤트로 이벤트가 도착하기 시작했다는 걸 알 수 있습니다. 승인 가능 여부는 해당 계획의 상태가 담긴 스냅샷에서 확인합니다."
+               data-explanation-wrong="진행 이벤트 한 건은 연결을 확인하는 단서입니다. 승인 가능 여부를 판단하려면 계획과 승인 상태가 담긴 값이 필요합니다.">
+            <h3 class="quiz-question">첫 진행 이벤트가 왔지만 계획 카드가 비어 있습니다. 운영자가 지금 승인할 수 있는지 어떻게 확인할까요?</h3>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="option-a" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>첫 이벤트를 받았으니 승인 가능으로 판단합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="option-b" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>화면이 비어 있으니 반려 상태로 판단합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="option-c" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>스냅샷에서 대상 계획과 승인 상태를 확인합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+          <div class="quiz-question-block" data-correct="option-a"
+               data-explanation-right="장애 조회가 성공해 Spring 경로는 작동 중입니다. 계획 요청의 지연은 Caddy의 AG-UI 경로에서 Supervisor로 이어지는 구간부터 확인할 수 있습니다."
+               data-explanation-wrong="두 요청은 같은 주소로 시작해도 Caddy에서 서로 다른 서비스로 향합니다. 지연이 발생한 요청의 경로를 따라가 보세요.">
+            <h3 class="quiz-question">장애 상세는 정상 조회되지만 <code>POST /api/ag-ui</code> 응답은 열리지 않습니다. 어디부터 확인할까요?</h3>
+            <div class="quiz-options">
+              <button type="button" class="quiz-option" data-value="option-a" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>Caddy가 이 요청을 Supervisor로 전달하는 구간을 확인합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="option-b" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>Spring의 장애 상세 조회 처리를 확인합니다.</span></button>
+              <button type="button" class="quiz-option" data-value="option-c" onclick="selectOption(this)"><span class="quiz-option-radio" aria-hidden="true"></span><span>브라우저의 수신 이벤트 렌더링을 확인합니다.</span></button>
+            </div>
+            <div class="quiz-feedback" aria-live="polite"></div>
+          </div>
+          <button type="button" class="quiz-check-btn" onclick="checkQuiz('quiz-module1')">답안 확인</button>
+          <button type="button" class="quiz-reset-btn" onclick="resetQuiz('quiz-module1')">다시 풀기</button>
+        </div>
+
+        <details class="callout callout-accent">
+          <summary>면접 연습 · 계획 요청 한 번으로 진행 상황을 어떻게 계속 표시하나요?</summary>
+          <p>브라우저가 대상 장애, 대화, 이번 실행을 식별하는 값과 요청 문장을 보냅니다. Caddy가 AG-UI 요청을 Supervisor로 전달하면, Supervisor는 그 요청의 응답을 열어 두고 SSE로 진행 이벤트를 차례로 보내며 브라우저는 이벤트를 받아 화면을 갱신합니다.</p>
+        </details>
+      </section>
+    </div>
+  </div>
+</section>
