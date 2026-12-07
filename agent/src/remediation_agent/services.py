@@ -210,10 +210,29 @@ async def _build_remediation_plan_impl(tools: ExternalToolsClient, decisions: Ev
         return RemediationPlanResponse(ok=True, status="NEED_MORE_EVIDENCE", incidentCode=req.incidentCode, verdict=verdict.verdict, confidence=verdict.confidence, selectedCandidate=eval_res.selected, rejectedCandidates=eval_res.rejected, replanEvent=replan_event, remainingGaps=gaps_json, toolCalls=tool_calls, cachedToolResults=cache, message="롤백 제안을 확정하기 위한 근거가 부족해 범위 내 추가 로그 조회가 필요합니다.")
 
     if verdict.verdict == "CONTRADICTED":
-        # 근거와 충돌하면 롤백 명령을 제거하고 조사·완화 계획으로 수정한다
-        revised_steps = [PlanStepDraft(stepNo=1, description=f"{req.serviceName} 롤백을 보류하고 배포 이전 오류 원인과 DB 상태를 점검한다.", condition="수집한 근거가 롤백 제안 조건과 충돌함", actionCommand=None, evidenceChunkIds=chunk_ids)]
-        revised_plan = {"planId": plan_id, "workWindow": work_window, "steps": [s.model_dump() for s in revised_steps], "evidence": [e.model_dump() for e in req.evidence], "verificationCriteria": "배포 외 원인(DB/인프라 설정 변경 여부)을 확인한 뒤 새 복구 계획을 수립한다."}
-        return RemediationPlanResponse(ok=True, status="REVISED_NO_ROLLBACK", incidentCode=req.incidentCode, verdict=verdict.verdict, confidence=verdict.confidence, planDraft=revised_plan, selectedCandidate=eval_res.selected, rejectedCandidates=eval_res.rejected, replanEvent=replan_event, remainingGaps=gaps_json, toolCalls=tool_calls, cachedToolResults=cache, message="수집한 근거가 롤백 조건과 충돌하여 롤백 대신 원인 점검 계획으로 수정했습니다.")
+        reason = verdict.reason or "확인한 근거가 롤백 조건과 충돌합니다."
+        investigation = PlanStepDraft(
+            stepNo=1,
+            description="인용 로그를 바탕으로 장애 원인과 영향 범위를 확인한다.",
+            condition=reason,
+            evidenceChunkIds=chunk_ids,
+        )
+        return RemediationPlanResponse(
+            ok=True,
+            status="REVISED_NO_ROLLBACK",
+            incidentCode=req.incidentCode,
+            verdict=verdict.verdict,
+            confidence=verdict.confidence,
+            planDraft={
+                "planId": plan_id,
+                "steps": [investigation.model_dump()],
+                "evidence": [item.model_dump() for item in req.evidence],
+                "verificationCriteria": "원인과 영향 범위를 확인한 뒤 복구 조치를 다시 평가한다.",
+            },
+            toolCalls=tool_calls,
+            cachedToolResults=cache,
+            message=f"롤백을 보류했습니다.\n{reason}",
+        )
 
     if verdict.verdict != "SUPPORTED":
         return RemediationPlanResponse(ok=False, status="BLOCKED", incidentCode=req.incidentCode, verdict=verdict.verdict, confidence=verdict.confidence, selectedCandidate=eval_res.selected, rejectedCandidates=eval_res.rejected, replanEvent=replan_event, remainingGaps=gaps_json, toolCalls=tool_calls, cachedToolResults=cache, message=verdict.reason or "판정 불가 상태로 운영자의 직접 확인이 필요합니다.")

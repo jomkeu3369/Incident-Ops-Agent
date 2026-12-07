@@ -141,6 +141,7 @@
 .trail li[data-kind="change"]::before { background: var(--color-cool); }
 .trail strong { font-size: var(--text-xs); font-weight: 600; }
 .trail p { color: var(--color-ink-2); overflow-wrap: anywhere; }
+.trail li[data-kind="assistant"] p { white-space: pre-line; }
 
 /* Flush anchored composer — no nested floating card inside column */
 .composer {
