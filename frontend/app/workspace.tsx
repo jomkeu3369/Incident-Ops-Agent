@@ -836,7 +836,12 @@ function ActiveWorkspace({
                   <section className={styles.recordSection} aria-labelledby="investigation-label">
                     <h3 id="investigation-label">원인 점검 계획</h3>
                     <ul className={styles.evidence}>
-                      {(snapshot.plan.steps ?? []).map((step) => <li key={step.stepNo}>{step.description}</li>)}
+                      {(snapshot.plan.steps ?? []).map((step) => (
+                        <li key={step.stepNo}>
+                          {step.condition && <p>{step.condition}</p>}
+                          <p>{step.description}</p>
+                        </li>
+                      ))}
                     </ul>
                     <details>
                       <summary>조사 근거</summary>

@@ -311,6 +311,12 @@ async def test_remediation_agent_a2a_three_verdicts_cache_reuse_and_execute():
                 revised = await send_a2a_json(http, base_url="http://rem-agent", internal_token="a2a-secret", payload=cached_payload)
                 assert revised["status"] == "REVISED_NO_ROLLBACK"
                 assert all(s["actionCommand"] is None for s in revised["planDraft"]["steps"])
+                assert revised["planDraft"].get("workWindow") is None
+                assert revised["selectedCandidate"] is None
+                assert revised["rejectedCandidates"] == []
+                assert revised["replanEvent"] is None
+                assert revised["remainingGaps"] == []
+                assert revised["planDraft"]["steps"][0]["condition"] in revised["message"]
 
                 # 4) 승인 조치 실행(execute) 모드
                 exec_res = await send_a2a_json(
