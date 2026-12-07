@@ -29,7 +29,7 @@ import {
   type WorkWindow,
 } from "./ag-ui-contract";
 import type { BackendIncidentDetail, IncidentListItem } from "./backend-api";
-import { allowedWindow, demoPrompt, freezeWindow, previousWindow } from "./demo";
+import { demoPrompt, freezeWindow } from "./demo";
 import { createManagedPlan, resolveAdminBaseUrl } from "./ops-admin-client";
 import { PlansPanel } from "./plans-panel";
 import { SessionsPanel } from "./sessions-panel";
@@ -202,7 +202,8 @@ function ActiveWorkspace({
   onSwitchMode: (nextMode: AgUiMode) => void;
   onSwitchView: (nextView: WorkspaceView) => void;
 }) {
-  const [prompt, setPrompt] = useState(demoPrompt);
+  const initialPrompt = mode === "mock" ? demoPrompt : "";
+  const [prompt, setPrompt] = useState(initialPrompt);
   const [incidentStartedAt, setIncidentStartedAt] = useState(incident.startedAt ?? "");
   const [planSaveNotice, setPlanSaveNotice] = useState<string | null>(null);
   const [savingPlan, setSavingPlan] = useState(false);
@@ -213,6 +214,8 @@ function ActiveWorkspace({
   const activeRun = useRef<AbortController | null>(null);
   const threadIdRef = useRef<string | null>(null);
   const planningRequest = useRef<{ content: string; incidentStartedAt?: string; runId?: string } | null>(null);
+  const trailRef = useRef<HTMLOListElement>(null);
+  const followingTrail = useRef(true);
 
   const {
     snapshot, executions, postMortem, entries, replan, busy, activeStep, restoring, error, needsResync,
@@ -222,6 +225,13 @@ function ActiveWorkspace({
     snapshot.plan && snapshot.approval && snapshot.plan.planId === snapshot.approval.planId
       ? (snapshot.plan.steps ?? []).find((step) => step.stepNo === snapshot.approval?.stepNo)
       : undefined;
+  const workWindow = snapshot.plan?.workWindow ??
+    (snapshot.workflowStatus === "PLANNING" ? replan?.nextWindow : undefined);
+
+  useEffect(() => {
+    const trail = trailRef.current;
+    if (trail && followingTrail.current) trail.scrollTop = trail.scrollHeight;
+  }, [entries]);
 
   const syncBackendDetail = useCallback(async () => {
     if (mode !== "live") return;
@@ -288,7 +298,8 @@ function ActiveWorkspace({
     threadIdRef.current = null;
     planningRequest.current = null;
     writeStoredThreadId(mode, incident.incidentCode, null);
-    setPrompt(demoPrompt);
+    followingTrail.current = true;
+    setPrompt(initialPrompt);
     dispatch({ type: "RESET", incident, detail: initialDetail });
   }
 
@@ -453,10 +464,10 @@ function ActiveWorkspace({
   }
 
   async function saveCurrentPlanToManager() {
-    if (!snapshot.plan || savingPlan) return;
+    const activeWin = snapshot.plan?.workWindow;
+    if (!snapshot.plan || !activeWin || savingPlan) return;
     setSavingPlan(true);
     setPlanSaveNotice(null);
-    const activeWin = snapshot.plan.workWindow ?? replan?.nextWindow ?? previousWindow;
     const planDate = dateLabelKst(activeWin.start);
     const startTime = timeLabel(activeWin.start);
     const endTime = timeLabel(activeWin.end);
@@ -619,7 +630,16 @@ function ActiveWorkspace({
               )}
             </div>
 
-            <ol className={styles.trail} aria-label="작업 타임라인" aria-live="polite">
+            <ol
+              ref={trailRef}
+              className={styles.trail}
+              tabIndex={0}
+              aria-label="작업 타임라인"
+              aria-live="polite"
+              onScroll={({ currentTarget }) => {
+                followingTrail.current = currentTarget.scrollHeight - currentTarget.scrollTop - currentTarget.clientHeight < 16;
+              }}
+            >
               {entries.map((entry) => (
                 <li key={entry.id} data-kind={entry.kind}>
                   <strong>{entry.label}</strong>
@@ -678,7 +698,7 @@ function ActiveWorkspace({
                   value={prompt}
                   disabled={busy}
                   onChange={(event) => setPrompt(event.target.value)}
-                  placeholder="복구 조건이나 작업 시간 범위를 입력하세요"
+                  placeholder="장애 증상과 확인할 내용을 입력하세요"
                 />
                 {mode === "live" && (
                   <div className={styles.startedAtRow}>
@@ -714,7 +734,9 @@ function ActiveWorkspace({
             </div>
 
             <div className={styles.planBody}>
-              {!isResolved && <Schedule replan={replan} workWindow={snapshot.plan?.workWindow ?? null} />}
+              {!isResolved && snapshot.workflowStatus !== "BLOCKED" && workWindow && (
+                <Schedule replan={replan} workWindow={workWindow} demo={mode === "mock"} />
+              )}
 
               {snapshot.plan && snapshot.approval ? (
                 <div className={styles.approval}>
@@ -797,7 +819,7 @@ function ActiveWorkspace({
                     <button
                       type="button"
                       className={styles.secondaryButton}
-                      disabled={savingPlan}
+                      disabled={savingPlan || !snapshot.plan.workWindow}
                       onClick={() => void saveCurrentPlanToManager()}
                     >
                       계획 관리에 저장
@@ -810,9 +832,26 @@ function ActiveWorkspace({
                   </div>
                 </div>
               ) : snapshot.workflowStatus === "BLOCKED" ? (
-                <p className={styles.decision} role="status">
-                  근거 또는 시간 제약으로 롤백 승인을 등록하지 못했습니다. 조건을 조정해 다시 요청해 주세요.
-                </p>
+                snapshot.plan ? (
+                  <section className={styles.recordSection} aria-labelledby="investigation-label">
+                    <h3 id="investigation-label">원인 점검 계획</h3>
+                    <ul className={styles.evidence}>
+                      {(snapshot.plan.steps ?? []).map((step) => <li key={step.stepNo}>{step.description}</li>)}
+                    </ul>
+                    <details>
+                      <summary>조사 근거</summary>
+                      <ul className={styles.evidence}>
+                        {(snapshot.plan.evidence ?? []).map((item) => (
+                          <li key={item.chunkId}><code>{item.chunkId}</code> {item.summary}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  </section>
+                ) : (
+                  <p className={styles.decision} role="status">
+                    롤백을 보류했습니다. 작업 기록에서 사유를 확인하세요.
+                  </p>
+                )
               ) : isResolved && executions.length === 0 && !postMortem ? (
                 <div className={styles.resolvedNote}>
                   <h3>복구 확인</h3>
@@ -889,20 +928,12 @@ function ActiveWorkspace({
   );
 }
 
-function Schedule({ replan, workWindow }: { replan: ReplanRecord | null; workWindow: WorkWindow | null }) {
-  const draft = replan?.previousWindow ?? previousWindow;
-  const activeWindow = workWindow ?? replan?.nextWindow ?? draft;
-
-  const axisStart = Math.min(
-    Date.parse(allowedWindow.start),
-    Date.parse(draft.start),
-    Date.parse(activeWindow.start),
-  );
-  const axisEnd = Math.max(
-    Date.parse(allowedWindow.end),
-    Date.parse(draft.end),
-    Date.parse(activeWindow.end),
-  );
+function Schedule({ replan, workWindow, demo }: { replan: ReplanRecord | null; workWindow: WorkWindow; demo: boolean }) {
+  const draft = replan?.previousWindow;
+  const changeFreeze = demo ? freezeWindow : null;
+  const windows = [workWindow, ...(draft ? [draft] : []), ...(changeFreeze ? [changeFreeze] : [])];
+  const axisStart = Math.min(...windows.map((window) => Date.parse(window.start)));
+  const axisEnd = Math.max(...windows.map((window) => Date.parse(window.end)));
   const duration = Math.max(axisEnd - axisStart, 1);
 
   function position(window: WorkWindow) {
@@ -924,16 +955,18 @@ function Schedule({ replan, workWindow }: { replan: ReplanRecord | null; workWin
       </div>
       <p className={styles.window}>
         <Clock3 size={17} aria-hidden="true" />
-        <span className={styles.mono}>{windowLabel(activeWindow)}</span>
-        <span>{replan ? "재계획" : workWindow ? "확정" : "초안"}</span>
+        <span className={styles.mono}>{windowLabel(workWindow)}</span>
+        <span>{replan ? "재계획" : "제안"}</span>
       </p>
       <div className={styles.timeline} aria-hidden="true">
+        {changeFreeze && (
+          <div className={styles.track}>
+            <span className={styles.freezeBar} style={position(changeFreeze)} />
+          </div>
+        )}
         <div className={styles.track}>
-          <span className={styles.freezeBar} style={position(freezeWindow)} />
-        </div>
-        <div className={styles.track}>
-          <span className={styles.oldBar} style={position(draft)} />
-          {(replan || workWindow) && <span className={styles.newBar} style={position(activeWindow)} />}
+          {draft && <span className={styles.oldBar} style={position(draft)} />}
+          <span className={styles.newBar} style={position(workWindow)} />
         </div>
         <div className={styles.axis}>
           <span>{timeLabel(new Date(axisStart).toISOString())}</span>
@@ -941,20 +974,22 @@ function Schedule({ replan, workWindow }: { replan: ReplanRecord | null; workWin
         </div>
       </div>
       <dl className={styles.legend}>
-        <div>
-          <dt className={styles.freezeKey}>변경 금지</dt>
-          <dd>{windowLabel(freezeWindow)}</dd>
-        </div>
-        <div>
-          <dt className={styles.oldKey}>충돌한 초안</dt>
-          <dd>{windowLabel(draft)}</dd>
-        </div>
-        {(replan || workWindow) && (
+        {changeFreeze && (
           <div>
-            <dt className={styles.newKey}>{replan ? "재계획" : "작업 창"}</dt>
-            <dd>{windowLabel(activeWindow)}</dd>
+            <dt className={styles.freezeKey}>변경 금지</dt>
+            <dd>{windowLabel(changeFreeze)}</dd>
           </div>
         )}
+        {draft && (
+          <div>
+            <dt className={styles.oldKey}>이전 제안</dt>
+            <dd>{windowLabel(draft)}</dd>
+          </div>
+        )}
+        <div>
+          <dt className={styles.newKey}>{replan ? "재계획" : "작업 창"}</dt>
+          <dd>{windowLabel(workWindow)}</dd>
+        </div>
       </dl>
     </section>
   );

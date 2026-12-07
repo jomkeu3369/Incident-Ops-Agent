@@ -107,16 +107,6 @@ export function createInitialState(
     postMortem: detail?.postMortem ?? null,
     entries: [
       { id: "intake", label: "장애 접수", text: incident.summary || incident.title, kind: "record" },
-      ...(incident.resolved || base.workflowStatus === "RESOLVED"
-        ? []
-        : [
-            {
-              id: "scope",
-              label: "요청 조건",
-              text: "이전 버전의 502 비율과 변경 금지 시간을 확인합니다.",
-              kind: "record" as const,
-            },
-          ]),
     ],
     toolNames: {},
     activeStep: null,
