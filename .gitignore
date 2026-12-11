@@ -18,6 +18,9 @@ node_modules/
 .next/
 out/
 
+# Graphify generated output
+/graphify-out/
+
 # Java and Gradle
 .gradle/
 build/
